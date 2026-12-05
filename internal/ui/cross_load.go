@@ -28,14 +28,21 @@ func loadCrossPeerCmd(
 	holdLeft bool,
 	fromLine int,
 	land moves.Target,
+	force bool,
 ) tea.Cmd {
 	return func() tea.Msg {
 		bodies, err := source.LoadBodies(repo, entry, info)
 		if err != nil {
 			return crossPeerMsg{seq: seq, err: err}
 		}
+		bodies = source.PrepareBodies(bodies)
+		if force {
+			bodies.Stub = source.StubForForced(bodies)
+		} else {
+			bodies.Stub = source.StubFor(bodies)
+		}
 		if bodies.Stub != "" {
-			return crossPeerMsg{seq: seq, err: stubError(bodies.Stub)}
+			return crossPeerMsg{seq: seq, err: stubError(source.FormatStubHint(bodies.Stub))}
 		}
 		result, err := diff.Compare(bodies.Before, bodies.After, "trim")
 		if err != nil {
@@ -90,7 +97,7 @@ func (model Model) beginCrossPeer(from moves.Key, target moves.Target) (tea.Mode
 	holdLeft := from.Side == moves.SideRemoved
 	cmd := loadCrossPeerCmd(
 		model.repo, model.selectedEntry(), model.files[idx],
-		model.crossSeq, holdLeft, from.Line, target,
+		model.crossSeq, holdLeft, from.Line, target, false,
 	)
 	return model, cmd
 }

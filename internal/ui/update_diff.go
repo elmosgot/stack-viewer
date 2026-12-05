@@ -33,10 +33,12 @@ func (model Model) onDiff(msg diffMsg) (tea.Model, tea.Cmd) {
 		model.rightOffset = 0
 		model.changeBlockIdx = -1
 		model.pendingLand = nil
+		model.forceOpen = false
 		return model, nil
 	}
 	model.diffRows = msg.rows
 	model.diffStub = ""
+	model.forceOpen = false
 	model.rightOffset = 0
 	model.annotateMoves()
 	if model.pendingRestore != nil {

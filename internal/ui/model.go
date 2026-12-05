@@ -62,6 +62,7 @@ type Model struct {
 	moveStack      []moveReturn
 	crossPeer      *crossPeer
 	crossSeq       uint64
+	forceOpen      bool
 }
 
 // New creates a model for repo.

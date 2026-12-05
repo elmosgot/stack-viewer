@@ -56,3 +56,28 @@ func TestClampDiffScrollHelper(t *testing.T) {
 		t.Fatalf("short list got %d", got)
 	}
 }
+
+func TestDiffVisibleRowsMatchesPane(t *testing.T) {
+	model := Model{height: 24}
+	want := paneListRows(model.bodyHeight())
+	if got := model.diffVisibleRows(); got != want {
+		t.Fatalf("diffVisibleRows=%d want paneListRows %d", got, want)
+	}
+}
+
+func TestScrollDiffReachesLastLine(t *testing.T) {
+	model := sideScrollFixture(53)
+	model.width, model.height = 100, 24
+	visible := model.diffVisibleRows()
+	got := model.scrollDiff(1000)
+	wantScroll := 53 - visible
+	if wantScroll < 0 {
+		wantScroll = 0
+	}
+	if got.diffScroll != wantScroll {
+		t.Fatalf("scroll=%d want %d (visible=%d)", got.diffScroll, wantScroll, visible)
+	}
+	if got.diffScroll+visible < 53 {
+		t.Fatalf("window ends at %d, need cover 53", got.diffScroll+visible)
+	}
+}

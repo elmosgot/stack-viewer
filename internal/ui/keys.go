@@ -55,11 +55,21 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.openGoto()
 	case "m":
 		return model.jumpMoved()
+	case "o":
+		return model.onForceOpenKey()
 	case "r":
 		model.loading = true
 		return model, loadEntriesCmd(model.repo)
 	}
 	return model, nil
+}
+
+func (model Model) onForceOpenKey() (tea.Model, tea.Cmd) {
+	if model.focus != focusDiff || model.diffStub == "" {
+		return model, nil
+	}
+	model.loading = true
+	return model.loadSelectedDiffForced(true)
 }
 
 func nextFocus(focus focusPane) focusPane {

@@ -54,7 +54,12 @@ func indexOneFile(work movesWork, info source.FileInfo) movesWork {
 		return work
 	}
 	bodies, err := source.LoadBodies(work.repo, work.entry, info)
-	if err != nil || bodies.Stub != "" {
+	if err != nil {
+		return work
+	}
+	bodies = source.PrepareBodies(bodies)
+	bodies.Stub = source.StubFor(bodies)
+	if bodies.Stub != "" {
 		return work
 	}
 	work.bytes += len(bodies.Before) + len(bodies.After)

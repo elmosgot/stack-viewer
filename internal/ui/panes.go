@@ -89,10 +89,7 @@ func (model Model) renderFiles(width, height int) string {
 }
 
 func (model Model) renderDiffPane(width, height int) string {
-	innerH := height - 2
-	if innerH < 1 {
-		innerH = 1
-	}
+	innerH := paneListRows(height)
 	innerW := paneInnerWidth(width)
 	title := model.diffPaneTitle(innerW)
 	lines := model.diffPaneLines(innerW, innerH)

@@ -19,8 +19,35 @@ func TestMatchesHeavyAsset(t *testing.T) {
 
 func TestStubForOversize(t *testing.T) {
 	big := stringsRepeat("x", hunkMaxBytes+1)
-	if stubFor("a.txt", big, "") != "oversize" {
+	if StubFor(FileBodies{Path: "a.txt", Before: big}) != "oversize" {
 		t.Fatal("expected oversize stub")
+	}
+}
+
+func TestStubForForcedSkipsSize(t *testing.T) {
+	big := stringsRepeat("x", hunkMaxBytes+1)
+	bodies := FileBodies{Path: "a.txt", Before: big}
+	if StubFor(bodies) != "oversize" {
+		t.Fatal("expected oversize")
+	}
+	if StubForForced(bodies) != "" {
+		t.Fatal("forced should allow oversize")
+	}
+}
+
+func TestStubForForcedStillBlocksBinary(t *testing.T) {
+	bodies := FileBodies{Path: "a.bin", Before: "a\x00b"}
+	if StubForForced(bodies) != "heavy_asset" {
+		t.Fatal("forced must still block null bytes")
+	}
+}
+
+func TestFormatStubHint(t *testing.T) {
+	if FormatStubHint("oversize") != "oversize · o open anyway" {
+		t.Fatal(FormatStubHint("oversize"))
+	}
+	if FormatStubHint("other") != "other" {
+		t.Fatal(FormatStubHint("other"))
 	}
 }
 

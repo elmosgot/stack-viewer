@@ -28,11 +28,7 @@ func (model Model) diffLineCount() int {
 }
 
 func (model Model) diffVisibleRows() int {
-	h := model.bodyHeight() - 2
-	if h < 1 {
-		return 1
-	}
-	return h
+	return paneListRows(model.bodyHeight())
 }
 
 func clampIndex(idx, length int) int {
