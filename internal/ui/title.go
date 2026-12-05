@@ -48,11 +48,38 @@ func formatDiffTitle(prefix, path, counter string, width int) string {
 	if leftBudget < 4 {
 		return truncate(counter, width)
 	}
-	left := prefix + truncate(path, leftBudget-lipgloss.Width(prefix))
+	pathBudget := leftBudget - lipgloss.Width(prefix)
+	if pathBudget < 1 {
+		pathBudget = 1
+	}
+	path = shortenTitlePath(path, pathBudget)
+	left := prefix + path
 	leftW := lipgloss.Width(left)
 	spaces := width - leftW - counterW
 	if spaces < 1 {
 		spaces = 1
 	}
 	return left + strings.Repeat(" ", spaces) + counter
+}
+
+func shortenTitlePath(path string, width int) string {
+	const sep = " » "
+	left, right, ok := strings.Cut(path, sep)
+	if !ok {
+		return shortenPath(path, width)
+	}
+	sepW := lipgloss.Width(sep)
+	if width <= sepW+2 {
+		return shortenPath(path, width)
+	}
+	each := (width - sepW) / 2
+	if each < 1 {
+		each = 1
+	}
+	leftShort := shortenPath(left, each)
+	rightBudget := width - sepW - lipgloss.Width(leftShort)
+	if rightBudget < 1 {
+		rightBudget = 1
+	}
+	return leftShort + sep + shortenPath(right, rightBudget)
 }

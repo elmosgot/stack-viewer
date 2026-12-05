@@ -58,25 +58,34 @@ func (model Model) renderFiles(width, height int) string {
 	if innerW < 4 {
 		innerW = 4
 	}
-	files := model.filteredFiles()
-	window := windowSlice(files, model.fileScroll, visibleRows)
+	rows := buildFileListRows(model.filteredFiles())
+	window := windowSlice(rows, model.fileScroll, visibleRows)
 	lines := make([]string, 0, len(window))
-	for i, file := range window {
-		absIdx := model.fileScroll + i
-		label := fmt.Sprintf("%s  %s", statusMark(file.Status), file.Path)
-		if model.moves.Files[file.Path] {
-			label += " ⇄"
-		}
-		state := rowNormal
-		if absIdx == model.fileIdx {
-			if model.focus == focusFiles {
-				state = rowFocused
-			} else {
-				state = rowSelected
+	for _, row := range window {
+		switch row.kind {
+		case fileListDir:
+			label := shortenPath(row.dir+"/", innerW-1)
+			lines = append(lines, "  "+mutedStyle.Render(listLine(rowNormal, label, innerW)))
+		default:
+			status := statusMark(row.file.Status)
+			moved := ""
+			if model.moves.Files[row.file.Path] {
+				moved = " ⇄"
 			}
+			label := fmt.Sprintf("%s  %s%s", status, filePathBase(row.file.Path), moved)
+			if dir, _ := splitFilePath(row.file.Path); dir != "" {
+				label = "  " + label
+			}
+			state := rowNormal
+			if row.fileIdx == model.fileIdx {
+				if model.focus == focusFiles {
+					state = rowFocused
+				} else {
+					state = rowSelected
+				}
+			}
+			lines = append(lines, "  "+listLine(state, label, innerW))
 		}
-		line := "  " + listLine(state, label, innerW)
-		lines = append(lines, line)
 	}
 	if len(lines) == 0 {
 		msg := "(no changed files)"
