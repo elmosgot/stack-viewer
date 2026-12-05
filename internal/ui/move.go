@@ -52,6 +52,9 @@ func (model Model) move(delta int) (tea.Model, tea.Cmd) {
 
 func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 	entries := model.filteredEntries()
+	if len(entries) == 0 {
+		return model, nil
+	}
 	next := clampIndex(model.entryIdx+delta, len(entries))
 	if next == model.entryIdx {
 		return model, nil
@@ -80,6 +83,9 @@ func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 
 func (model Model) moveFile(delta int) (tea.Model, tea.Cmd) {
 	files := model.filteredFiles()
+	if len(files) == 0 {
+		return model, nil
+	}
 	next := clampIndex(model.fileIdx+delta, len(files))
 	if next == model.fileIdx {
 		return model, nil

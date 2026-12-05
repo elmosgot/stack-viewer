@@ -33,6 +33,25 @@ func TestFilterSourcesReducesList(t *testing.T) {
 	}
 }
 
+func TestMoveEntryEmptyFilterNoPanic(t *testing.T) {
+	model := findListFixture()
+	model.focus = focusSources
+	got, _ := model.openFind()
+	m := got.(Model)
+	got, _ = m.onFindKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("zzzz")})
+	m = got.(Model)
+	got, _ = m.onFindKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m = got.(Model)
+	if m.entryIdx != -1 || len(m.filteredEntries()) != 0 {
+		t.Fatalf("entryIdx=%d len=%d", m.entryIdx, len(m.filteredEntries()))
+	}
+	got, _ = m.move(1)
+	m = got.(Model)
+	if m.entryIdx != -1 {
+		t.Fatalf("after down entryIdx=%d", m.entryIdx)
+	}
+}
+
 func TestFilterFilesReducesList(t *testing.T) {
 	model := findListFixture()
 	model.focus = focusFiles
