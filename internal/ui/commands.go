@@ -21,7 +21,7 @@ func loadFilesCmd(repo string, entry source.Entry) tea.Cmd {
 	}
 }
 
-func loadDiffCmd(repo string, entry source.Entry, info source.FileInfo, seq uint64, force bool) tea.Cmd {
+func loadDiffCmd(repo string, entry source.Entry, info source.FileInfo, seq uint64, force bool, policy string) tea.Cmd {
 	return func() tea.Msg {
 		bodies, err := source.LoadBodies(repo, entry, info)
 		if err != nil {
@@ -36,7 +36,10 @@ func loadDiffCmd(repo string, entry source.Entry, info source.FileInfo, seq uint
 		if bodies.Stub != "" {
 			return diffMsg{seq: seq, stub: source.FormatStubHint(bodies.Stub)}
 		}
-		result, err := diff.Compare(bodies.Before, bodies.After, "trim")
+		if policy == "" {
+			policy = "trim"
+		}
+		result, err := diff.Compare(bodies.Before, bodies.After, policy)
 		if err != nil {
 			return diffMsg{seq: seq, err: err}
 		}
@@ -62,9 +65,6 @@ func (model Model) loadSelectedDiffForced(force bool) (Model, tea.Cmd) {
 		return model, nil
 	}
 	model.forceOpen = force
-	if !force {
-		model.expandUnchanged = false
-	}
 	model.diffRows = nil
 	model.diffStub = ""
 	model.diffScroll = 0
@@ -73,5 +73,7 @@ func (model Model) loadSelectedDiffForced(force bool) (Model, tea.Cmd) {
 	model.clearDiffFind()
 	model.clearCrossPeer()
 	model.diffSeq++
-	return model, loadDiffCmd(model.repo, entry, files[model.fileIdx], model.diffSeq, force)
+	return model, loadDiffCmd(
+		model.repo, entry, files[model.fileIdx], model.diffSeq, force, model.whitespacePolicy(),
+	)
 }

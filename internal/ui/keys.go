@@ -61,6 +61,10 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.onForceOpenKey()
 	case "e":
 		return model.onExpandKey()
+	case "u":
+		return model.onUnifiedKey()
+	case "w":
+		return model.onWhitespaceKey()
 	case "r":
 		model.loading = true
 		return model, loadEntriesCmd(model.repo)
@@ -81,6 +85,38 @@ func (model Model) onExpandKey() (tea.Model, tea.Cmd) {
 		return model, nil
 	}
 	model.expandUnchanged = !model.expandUnchanged
+	return model.resyncDiffCursor(), nil
+}
+
+func (model Model) onUnifiedKey() (tea.Model, tea.Cmd) {
+	if model.focus != focusDiff || len(model.diffRows) == 0 || model.diffStub != "" {
+		return model, nil
+	}
+	model.unified = !model.unified
+	model.rightOffset = 0
+	return model.resyncDiffCursor(), nil
+}
+
+func (model Model) onWhitespaceKey() (tea.Model, tea.Cmd) {
+	if model.focus != focusDiff {
+		return model, nil
+	}
+	model.wsPolicy = nextWhitespacePolicy(model.whitespacePolicy())
+	model.status = whitespaceLabel(model.wsPolicy)
+	model.loading = true
+	next, cmd := model.loadSelectedDiff()
+	entry := next.selectedEntry()
+	files := next.filteredFiles()
+	if entry.Available && len(files) > 0 {
+		next.movesSeq++
+		next.movesState = "indexing moves…"
+		indexCmd := indexMovesCmd(next.repo, entry, next.files, next.movesSeq, next.whitespacePolicy())
+		return next, tea.Batch(cmd, indexCmd)
+	}
+	return next, cmd
+}
+
+func (model Model) resyncDiffCursor() Model {
 	display := model.diffDisplay()
 	starts := diff.ChangeBlockStarts(display)
 	if len(starts) == 0 {
@@ -97,8 +133,7 @@ func (model Model) onExpandKey() (tea.Model, tea.Cmd) {
 			model.diffScroll, starts[model.changeBlockIdx], len(display), model.diffVisibleRows(),
 		)
 	}
-	model = model.alignPeerToBlock()
-	return model, nil
+	return model.alignPeerToBlock()
 }
 
 func nextFocus(focus focusPane) focusPane {

@@ -14,22 +14,26 @@ const (
 )
 
 type movesWork struct {
-	seq   uint64
-	repo  string
-	entry source.Entry
-	files []source.FileInfo
-	idx   int
-	sides []moves.FileSides
-	bytes int
+	seq    uint64
+	repo   string
+	entry  source.Entry
+	files  []source.FileInfo
+	idx    int
+	sides  []moves.FileSides
+	bytes  int
+	policy string
 }
 
-func indexMovesCmd(repo string, entry source.Entry, files []source.FileInfo, seq uint64) tea.Cmd {
+func indexMovesCmd(repo string, entry source.Entry, files []source.FileInfo, seq uint64, policy string) tea.Cmd {
 	if len(files) > movesMaxFiles {
 		return func() tea.Msg {
 			return movesMsg{seq: seq, skip: "moves: skipped (large change set)"}
 		}
 	}
-	return stepMoves(movesWork{seq: seq, repo: repo, entry: entry, files: files})
+	if policy == "" {
+		policy = "trim"
+	}
+	return stepMoves(movesWork{seq: seq, repo: repo, entry: entry, files: files, policy: policy})
 }
 
 func stepMoves(work movesWork) tea.Cmd {
@@ -66,7 +70,7 @@ func indexOneFile(work movesWork, info source.FileInfo) movesWork {
 	if work.bytes > movesMaxBytes {
 		return work
 	}
-	result, err := diff.Compare(bodies.Before, bodies.After, "trim")
+	result, err := diff.Compare(bodies.Before, bodies.After, work.policy)
 	if err != nil {
 		return work
 	}

@@ -108,6 +108,7 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 	model.diffScroll = 0
 	model.rightOffset = 0
 	model.changeBlockIdx = -1
+	model.expandUnchanged = false
 	model.clearDiffFind()
 	model.errMsg = ""
 	model.status = ""
@@ -120,7 +121,7 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 	entry := model.selectedEntry()
 	model.movesSeq++
 	model.movesState = "indexing moves…"
-	indexCmd := indexMovesCmd(model.repo, entry, model.files, model.movesSeq)
+	indexCmd := indexMovesCmd(model.repo, entry, model.files, model.movesSeq, model.whitespacePolicy())
 	model.loading = true
 	model, loadCmd := model.loadSelectedDiff()
 	return model, tea.Batch(loadCmd, indexCmd)

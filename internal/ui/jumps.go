@@ -75,6 +75,7 @@ func (model Model) selectFile(delta int) (tea.Model, tea.Cmd) {
 	model.diffScroll = 0
 	model.rightOffset = 0
 	model.changeBlockIdx = -1
+	model.expandUnchanged = false
 	model.clearDiffFind()
 	model.focus = focusDiff
 	model.syncFileScroll()

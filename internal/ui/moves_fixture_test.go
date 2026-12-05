@@ -27,12 +27,12 @@ func movesFixture() Model {
 	rows := []diff.Row{
 		unchangedRow(1),
 		{
-			Left: []diff.Segment{{Kind: diff.KindRemoved, Text: "func moved() {"}},
+			Left:     []diff.Segment{{Kind: diff.KindRemoved, Text: "func moved() {"}},
 			LeftLine: 2, MovedLeft: true,
 		},
 		unchangedRow(5),
 		{
-			Left: []diff.Segment{{Kind: diff.KindRemoved, Text: "func local() {"}},
+			Left:     []diff.Segment{{Kind: diff.KindRemoved, Text: "func local() {"}},
 			LeftLine: 10, MovedLeft: true,
 		},
 	}
@@ -40,7 +40,7 @@ func movesFixture() Model {
 		rows = append(rows, unchangedRow(line))
 	}
 	rows = append(rows, diff.Row{
-		Right: []diff.Segment{{Kind: diff.KindAdded, Text: "func local() {"}},
+		Right:     []diff.Segment{{Kind: diff.KindAdded, Text: "func local() {"}},
 		RightLine: 40, MovedRight: true,
 	})
 	return Model{
@@ -60,8 +60,8 @@ func movesFixture() Model {
 
 func unchangedRow(line int) diff.Row {
 	return diff.Row{
-		Left: []diff.Segment{{Kind: diff.KindUnchanged, Text: "keep"}},
-		Right: []diff.Segment{{Kind: diff.KindUnchanged, Text: "keep"}},
+		Left:     []diff.Segment{{Kind: diff.KindUnchanged, Text: "keep"}},
+		Right:    []diff.Segment{{Kind: diff.KindUnchanged, Text: "keep"}},
 		LeftLine: line, RightLine: line,
 	}
 }

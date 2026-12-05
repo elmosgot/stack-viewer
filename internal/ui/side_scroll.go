@@ -76,6 +76,9 @@ func (model Model) realignSides() Model {
 }
 
 func (model Model) singleColumnDiff() bool {
+	if model.unified {
+		return true
+	}
 	_, status := model.selectedFileMeta()
 	return status == source.StatusAdd || status == source.StatusDelete
 }

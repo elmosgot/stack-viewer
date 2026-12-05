@@ -64,14 +64,23 @@ type Model struct {
 	crossSeq        uint64
 	forceOpen       bool
 	expandUnchanged bool
+	unified         bool
+	wsPolicy        string
 }
 
 // New creates a model for repo.
 func New(repo string) Model {
 	return Model{
 		repo: repo, focus: focusSources, group: groupLocal,
-		changeBlockIdx: -1, findMatchIdx: -1,
+		changeBlockIdx: -1, findMatchIdx: -1, wsPolicy: "trim",
 	}
+}
+
+func (model Model) whitespacePolicy() string {
+	if model.wsPolicy == "" {
+		return "trim"
+	}
+	return model.wsPolicy
 }
 
 func (model Model) visibleEntries() []source.Entry {

@@ -52,16 +52,20 @@ func TestExpandKeyTogglesUnchanged(t *testing.T) {
 	}
 }
 
-func TestExpandClearsOnFileReload(t *testing.T) {
+func TestExpandClearsOnFileSwitch(t *testing.T) {
 	model := expandFixture()
 	model.expandUnchanged = true
+	model.files = []source.FileInfo{
+		{Path: "a.go", Status: source.StatusModify},
+		{Path: "b.go", Status: source.StatusModify},
+	}
 	model.entries = []source.Entry{{
 		Kind: source.KindWorking, Label: "Working tree", Available: true,
 	}}
 	model.entryIdx = 0
-	next, _ := model.loadSelectedDiff()
-	m := next
+	got, _ := model.moveFile(1)
+	m := got.(Model)
 	if m.expandUnchanged {
-		t.Fatal("file reload should clear expand")
+		t.Fatal("file switch should clear expand")
 	}
 }

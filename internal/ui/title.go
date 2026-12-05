@@ -9,6 +9,9 @@ import (
 
 func (model Model) diffPaneTitle(innerWidth int) string {
 	counter := model.changeCounterText()
+	if modes := model.diffModeMarker(); modes != "" {
+		counter = modes + " " + counter
+	}
 	if model.rightOffset != 0 {
 		counter = formatOffsetMarker(model.rightOffset) + " " + counter
 	}
@@ -29,6 +32,18 @@ func (model Model) diffPaneTitle(innerWidth int) string {
 		path = filePath
 	}
 	return formatDiffTitle(prefix, path, counter, innerWidth)
+}
+
+func (model Model) diffModeMarker() string {
+	parts := make([]string, 0, 2)
+	if model.unified {
+		parts = append(parts, "unified")
+	}
+	policy := model.whitespacePolicy()
+	if policy != "trim" {
+		parts = append(parts, whitespaceLabel(policy))
+	}
+	return strings.Join(parts, " · ")
 }
 
 func formatOffsetMarker(offset int) string {

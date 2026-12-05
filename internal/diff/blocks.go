@@ -11,6 +11,12 @@ func IsChangeDisplay(item DisplayRow) bool {
 	if item.Kind == displayKindCollapse {
 		return false
 	}
+	switch item.Unified {
+	case UnifiedContext:
+		return false
+	case UnifiedRemoved, UnifiedAdded:
+		return true
+	}
 	return !rowIsUnchanged(item.Row)
 }
 

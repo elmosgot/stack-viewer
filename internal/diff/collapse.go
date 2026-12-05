@@ -7,11 +7,22 @@ const (
 	displayKindCollapse        = "collapse"
 )
 
+// UnifiedKind tags a display row expanded for unified painting.
+type UnifiedKind int
+
+const (
+	UnifiedNone UnifiedKind = iota
+	UnifiedContext
+	UnifiedRemoved
+	UnifiedAdded
+)
+
 // DisplayRow is a visible diff line after collapse.
 type DisplayRow struct {
 	Kind        string // "row" or "collapse"
 	Row         Row
 	HiddenCount int
+	Unified     UnifiedKind
 }
 
 func rowIsUnchanged(row Row) bool {

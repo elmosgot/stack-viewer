@@ -19,7 +19,7 @@ func (model Model) View() string {
 	header := titleStyle.Render("stack-viewer") + "  " + mutedStyle.Render(model.repo)
 	footer := model.renderFooter()
 	help := helpStyle.Render(
-		"↑↓ move/scroll · tab focus · n/p block · e expand · ]/[ file · f filter/find · </> find · m moved · o open large · esc back · g goto/PR · F1–F4 group · r refresh · q quit",
+		"↑↓ move/scroll · tab focus · n/p block · e expand · u view · w whitespace · ]/[ file · f filter/find · </> find · m moved · o open large · esc back · g goto/PR · F1–F4 group · r refresh · q quit",
 	)
 	frame := lipgloss.JoinVertical(lipgloss.Left, header, body, footer, help)
 	return padFrame(frame, model.width, model.height)

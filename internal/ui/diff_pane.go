@@ -37,6 +37,17 @@ func (model Model) paintDiffWindow(width, innerH int) string {
 	filePath, status := model.selectedFileMeta()
 	cursorStart, cursorEnd := diff.ChangeBlockBounds(display, model.changeBlockIdx)
 	currentMatch := model.currentFindRow()
+	if model.unified {
+		end := scroll + innerH
+		if end > len(display) {
+			end = len(display)
+		}
+		oldLine, newLine := diff.StartingLineNumbers(display, scroll)
+		return diff.FormatDisplayUnified(
+			display[scroll:end], width, oldLine, newLine, filePath,
+			scroll, cursorStart, cursorEnd, model.diffFind, currentMatch,
+		)
+	}
 	if model.rightOffset == 0 {
 		end := scroll + innerH
 		if end > len(display) {
