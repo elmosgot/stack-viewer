@@ -61,7 +61,7 @@ func TestPeerBlockBoundsAndAlign(t *testing.T) {
 		},
 		findMatchIdx: -1,
 	}
-	peerDisp := diff.CollapseUnchanged(model.crossPeer.rows)
+	peerDisp := model.rowsDisplay(model.crossPeer.rows)
 	start, end := model.peerBlockBounds(peerDisp)
 	if start != 1 || end != 3 {
 		t.Fatalf("bounds=%d,%d", start, end)

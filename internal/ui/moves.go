@@ -13,7 +13,7 @@ func (model *Model) annotateMoves() {
 }
 
 func (model Model) landOnTarget(target moves.Target) Model {
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	index := displayIndexForTarget(display, target)
 	if index < 0 {
 		model.status = "moved line not found"
@@ -40,7 +40,7 @@ func displayIndexForTarget(display []diff.DisplayRow, target moves.Target) int {
 
 func (model Model) movedTargetAtCursor() (moves.Key, moves.Target, bool) {
 	path, _ := model.selectedFileMeta()
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	start, end := model.movedSearchRange(display)
 	for i := start; i < end; i++ {
 		item := display[i]

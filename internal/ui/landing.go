@@ -3,7 +3,7 @@ package ui
 import "github.com/elmosgot/stack-viewer/internal/diff"
 
 func (model Model) nextLandingScroll() int {
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	target := -1
 	switch model.diffLanding {
 	case landLastBlock:
@@ -20,7 +20,7 @@ func (model Model) nextLandingScroll() int {
 }
 
 func (model *Model) syncChangeBlockIdx() {
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	starts := diff.ChangeBlockStarts(display)
 	if len(starts) == 0 {
 		model.changeBlockIdx = -1
@@ -35,7 +35,7 @@ func (model *Model) syncChangeBlockIdx() {
 }
 
 func (model *Model) clampChangeBlockIdx() {
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	starts := diff.ChangeBlockStarts(display)
 	if len(starts) == 0 {
 		model.changeBlockIdx = -1
@@ -51,7 +51,7 @@ func (model *Model) clampChangeBlockIdx() {
 }
 
 func (model Model) changeCounterText() string {
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	total := len(diff.ChangeBlockStarts(display))
 	if total == 0 || model.changeBlockIdx < 0 {
 		return "changes: 0/0"

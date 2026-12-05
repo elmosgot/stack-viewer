@@ -2,6 +2,8 @@ package ui
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/elmosgot/stack-viewer/internal/diff"
 )
 
 func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -57,6 +59,8 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.jumpMoved()
 	case "o":
 		return model.onForceOpenKey()
+	case "e":
+		return model.onExpandKey()
 	case "r":
 		model.loading = true
 		return model, loadEntriesCmd(model.repo)
@@ -70,6 +74,31 @@ func (model Model) onForceOpenKey() (tea.Model, tea.Cmd) {
 	}
 	model.loading = true
 	return model.loadSelectedDiffForced(true)
+}
+
+func (model Model) onExpandKey() (tea.Model, tea.Cmd) {
+	if model.focus != focusDiff || len(model.diffRows) == 0 || model.diffStub != "" {
+		return model, nil
+	}
+	model.expandUnchanged = !model.expandUnchanged
+	display := model.diffDisplay()
+	starts := diff.ChangeBlockStarts(display)
+	if len(starts) == 0 {
+		model.changeBlockIdx = -1
+		model.diffScroll = clampScroll(model.diffScroll, len(display), model.diffVisibleRows())
+	} else {
+		if model.changeBlockIdx < 0 {
+			model.changeBlockIdx = 0
+		}
+		if model.changeBlockIdx >= len(starts) {
+			model.changeBlockIdx = len(starts) - 1
+		}
+		model.diffScroll = scrollToChangeBlock(
+			model.diffScroll, starts[model.changeBlockIdx], len(display), model.diffVisibleRows(),
+		)
+	}
+	model = model.alignPeerToBlock()
+	return model, nil
 }
 
 func nextFocus(focus focusPane) focusPane {

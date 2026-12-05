@@ -54,7 +54,7 @@ func TestJumpMovedSameFile(t *testing.T) {
 	if restored.diffScroll != 0 || restored.rightOffset != 0 {
 		t.Fatalf("scroll=%d offset=%d", restored.diffScroll, restored.rightOffset)
 	}
-	display := diff.CollapseUnchanged(got.diffRows)
+	display := got.diffDisplay()
 	leftIdx := diff.DisplayIndexForOldLine(display, 10)
 	rightIdx := diff.DisplayIndexForNewLine(display, 40)
 	wantScroll := scrollToChangeBlock(0, leftIdx, len(display), got.diffVisibleRows())
@@ -117,7 +117,7 @@ func TestPendingLandOnDiff(t *testing.T) {
 	if got.pendingLand != nil {
 		t.Fatal("pendingLand should clear")
 	}
-	display := diff.CollapseUnchanged(got.diffRows)
+	display := got.diffDisplay()
 	want := scrollToChangeBlock(0, 1, len(display), got.diffVisibleRows())
 	if got.diffScroll != want {
 		t.Fatalf("scroll=%d want %d", got.diffScroll, want)

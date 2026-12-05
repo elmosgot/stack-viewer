@@ -56,8 +56,8 @@ func (model Model) alignCrossPeer() Model {
 	if peer == nil {
 		return model
 	}
-	curDisp := diff.CollapseUnchanged(model.diffRows)
-	peerDisp := diff.CollapseUnchanged(peer.rows)
+	curDisp := model.diffDisplay()
+	peerDisp := model.rowsDisplay(peer.rows)
 	visible := model.diffVisibleRows()
 	curIdx := crossCurrentIndex(curDisp, peer)
 	peerIdx := displayIndexForTarget(peerDisp, moves.Target{

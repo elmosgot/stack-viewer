@@ -32,7 +32,7 @@ func (model Model) findDiffMatches() []int {
 	if model.diffFind == "" {
 		return nil
 	}
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	matches := make([]int, 0)
 	for i, item := range display {
 		if item.Kind == "collapse" {

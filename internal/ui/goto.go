@@ -55,7 +55,7 @@ func (model Model) submitGotoLine() (tea.Model, tea.Cmd) {
 		model.status = "invalid line"
 		return model, nil
 	}
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	index := diff.DisplayIndexForNewLine(display, line)
 	if index < 0 {
 		model.status = "invalid line"

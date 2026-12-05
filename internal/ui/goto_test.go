@@ -36,7 +36,7 @@ func TestGotoPromptAcceptsDigitsAndJumps(t *testing.T) {
 	if got.gotoActive {
 		t.Fatal("should close")
 	}
-	display := diff.CollapseUnchanged(got.diffRows)
+	display := got.diffDisplay()
 	index := diff.DisplayIndexForNewLine(display, 4)
 	if index < 0 {
 		t.Fatal("line 4 missing")

@@ -62,6 +62,9 @@ func (model Model) loadSelectedDiffForced(force bool) (Model, tea.Cmd) {
 		return model, nil
 	}
 	model.forceOpen = force
+	if !force {
+		model.expandUnchanged = false
+	}
 	model.diffRows = nil
 	model.diffStub = ""
 	model.diffScroll = 0

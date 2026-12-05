@@ -10,7 +10,7 @@ func (model Model) peerBlockBounds(peerDisp []diff.DisplayRow) (start, end int) 
 	if peer == nil {
 		return -1, -1
 	}
-	curDisp := diff.CollapseUnchanged(model.diffRows)
+	curDisp := model.diffDisplay()
 	curStart, curEnd := diff.ChangeBlockBounds(curDisp, model.changeBlockIdx)
 	if curStart < 0 {
 		return -1, -1
@@ -67,8 +67,8 @@ func (model Model) alignPeerToBlock() Model {
 	if peer == nil {
 		return model
 	}
-	curDisp := diff.CollapseUnchanged(model.diffRows)
-	peerDisp := diff.CollapseUnchanged(peer.rows)
+	curDisp := model.diffDisplay()
+	peerDisp := model.rowsDisplay(peer.rows)
 	curStart, _ := diff.ChangeBlockBounds(curDisp, model.changeBlockIdx)
 	peerStart, _ := model.peerBlockBounds(peerDisp)
 	if curStart < 0 || peerStart < 0 {

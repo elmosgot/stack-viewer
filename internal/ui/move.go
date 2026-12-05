@@ -12,6 +12,7 @@ func (model Model) setGroup(group sourceGroup) (tea.Model, tea.Cmd) {
 	model.rightOffset = 0
 	model.sourceFilter = ""
 	model.fileFilter = ""
+	model.expandUnchanged = false
 	model.clearDiffFind()
 	model.clearMoveStack()
 	model.findActive = false
@@ -65,6 +66,7 @@ func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 	model.diffScroll = 0
 	model.rightOffset = 0
 	model.fileFilter = ""
+	model.expandUnchanged = false
 	model.clearDiffFind()
 	model.clearMoveStack()
 	model.syncAllScroll()

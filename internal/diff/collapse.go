@@ -37,6 +37,18 @@ func sideHasText(segments []Segment) bool {
 	return len(segments) > 0
 }
 
+// DisplayRows returns visible diff lines, optionally expanding all unchanged context.
+func DisplayRows(rows []Row, expand bool) []DisplayRow {
+	if expand {
+		out := make([]DisplayRow, 0, len(rows))
+		for _, row := range rows {
+			out = append(out, DisplayRow{Kind: displayKindRow, Row: row})
+		}
+		return out
+	}
+	return CollapseUnchanged(rows)
+}
+
 // CollapseUnchanged hides long unchanged runs (Zooid Changes default).
 func CollapseUnchanged(rows []Row) []DisplayRow {
 	out := make([]DisplayRow, 0, len(rows))

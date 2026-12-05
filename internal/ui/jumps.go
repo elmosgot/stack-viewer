@@ -7,7 +7,7 @@ import (
 )
 
 func (model Model) jumpNextBlock() (tea.Model, tea.Cmd) {
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	starts := diff.ChangeBlockStarts(display)
 	files := model.filteredFiles()
 	if len(starts) == 0 || model.changeBlockIdx >= len(starts)-1 {
@@ -30,7 +30,7 @@ func (model Model) jumpNextBlock() (tea.Model, tea.Cmd) {
 }
 
 func (model Model) jumpPrevBlock() (tea.Model, tea.Cmd) {
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	starts := diff.ChangeBlockStarts(display)
 	if len(starts) == 0 || model.changeBlockIdx <= 0 {
 		if model.fileIdx <= 0 {

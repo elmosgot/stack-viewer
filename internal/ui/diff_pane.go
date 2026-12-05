@@ -29,7 +29,7 @@ func (model Model) paintDiffWindow(width, innerH int) string {
 	if model.crossPeer != nil {
 		return model.paintCrossWindow(width, innerH)
 	}
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	scroll := model.diffScroll
 	if scroll < 0 || (len(display) > 0 && scroll >= len(display)) {
 		scroll = 0

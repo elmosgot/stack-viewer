@@ -6,7 +6,7 @@ import (
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
-func TestCollapseUnchanged(t *testing.T) {
+func collapseFixtureRows() []Row {
 	unchanged := func(text string) Row {
 		return Row{
 			Left:  []Segment{{Kind: KindUnchanged, Text: text}},
@@ -21,8 +21,11 @@ func TestCollapseUnchanged(t *testing.T) {
 	for i := 0; i < 8; i++ {
 		rows = append(rows, unchanged("x"))
 	}
-	rows = append(rows, change)
-	display := CollapseUnchanged(rows)
+	return append(rows, change)
+}
+
+func TestCollapseUnchanged(t *testing.T) {
+	display := CollapseUnchanged(collapseFixtureRows())
 	hasCollapse := false
 	for _, item := range display {
 		if item.Kind == displayKindCollapse {
@@ -34,6 +37,26 @@ func TestCollapseUnchanged(t *testing.T) {
 	}
 	if !hasCollapse {
 		t.Fatalf("expected collapse in %+v", display)
+	}
+}
+
+func TestDisplayRowsExpand(t *testing.T) {
+	rows := collapseFixtureRows()
+	collapsed := DisplayRows(rows, false)
+	if len(collapsed) >= len(rows) {
+		t.Fatalf("collapsed len=%d rows=%d", len(collapsed), len(rows))
+	}
+	expanded := DisplayRows(rows, true)
+	if len(expanded) != len(rows) {
+		t.Fatalf("expanded len=%d want %d", len(expanded), len(rows))
+	}
+	for _, item := range expanded {
+		if item.Kind == displayKindCollapse {
+			t.Fatalf("unexpected collapse in expand mode")
+		}
+	}
+	if len(DisplayRows(rows, false)) != len(CollapseUnchanged(rows)) {
+		t.Fatal("expand=false should match CollapseUnchanged")
 	}
 }
 

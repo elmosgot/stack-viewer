@@ -4,8 +4,8 @@ import "github.com/elmosgot/stack-viewer/internal/diff"
 
 func (model Model) paintCrossWindow(width, innerH int) string {
 	peer := model.crossPeer
-	curDisp := diff.CollapseUnchanged(model.diffRows)
-	peerDisp := diff.CollapseUnchanged(peer.rows)
+	curDisp := model.diffDisplay()
+	peerDisp := model.rowsDisplay(peer.rows)
 	curPath, curStatus := model.selectedFileMeta()
 	curStart, curEnd := diff.ChangeBlockBounds(curDisp, model.changeBlockIdx)
 	peerStart, peerEnd := model.peerBlockBounds(peerDisp)

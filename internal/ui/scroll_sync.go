@@ -1,7 +1,5 @@
 package ui
 
-import "github.com/elmosgot/stack-viewer/internal/diff"
-
 func (model *Model) syncAllScroll() {
 	model.syncEntryScroll()
 	model.syncFileScroll()
@@ -26,7 +24,7 @@ func (model *Model) syncFileScroll() {
 }
 
 func (model Model) diffLineCount() int {
-	return len(diff.CollapseUnchanged(model.diffRows))
+	return len(model.diffDisplay())
 }
 
 func (model Model) diffVisibleRows() int {

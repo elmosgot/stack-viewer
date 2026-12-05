@@ -12,7 +12,7 @@ func (model Model) landSameFileMove(from moves.Key, to moves.Target) Model {
 		return model.landOnTarget(to)
 	}
 	remLine, addLine := movePairLines(from, to)
-	display := diff.CollapseUnchanged(model.diffRows)
+	display := model.diffDisplay()
 	leftIdx := diff.DisplayIndexForOldLine(display, remLine)
 	rightIdx := diff.DisplayIndexForNewLine(display, addLine)
 	if leftIdx < 0 || rightIdx < 0 {

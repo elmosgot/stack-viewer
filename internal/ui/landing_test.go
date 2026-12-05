@@ -16,7 +16,7 @@ func TestOnDiffAppliesLastLanding(t *testing.T) {
 	}
 	next, _ := model.onDiff(msg)
 	got := next.(Model)
-	display := diff.CollapseUnchanged(msg.rows)
+	display := diff.DisplayRows(msg.rows, false)
 	want := scrollToChangeBlock(
 		0, diff.LastChangeBlock(display), len(display), got.diffVisibleRows(),
 	)
