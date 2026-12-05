@@ -1,0 +1,124 @@
+package ui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+)
+
+func (model Model) renderLeft(width, height int) string {
+	sourcesH, filesH := model.leftSplitHeights()
+	_ = height
+	sources := model.renderSources(width, sourcesH)
+	files := model.renderFiles(width, filesH)
+	return lipgloss.JoinVertical(lipgloss.Left, sources, files)
+}
+
+func (model Model) renderSources(width, height int) string {
+	visibleRows := paneListRows(height)
+	innerW := paneInnerWidth(width)
+	entries := model.filteredEntries()
+	window := windowSlice(entries, model.entryScroll, visibleRows)
+	lines := make([]string, 0, len(window))
+	for i, entry := range window {
+		absIdx := model.entryScroll + i
+		label := entry.Label
+		if !entry.Available {
+			label += " · unavailable"
+		}
+		state := rowNormal
+		if absIdx == model.entryIdx {
+			if model.focus == focusSources {
+				state = rowFocused
+			} else {
+				state = rowSelected
+			}
+		}
+		line := listLine(state, label, innerW)
+		if !entry.Available && state == rowNormal {
+			line = mutedStyle.Render(line)
+		}
+		lines = append(lines, line)
+	}
+	if len(lines) == 0 {
+		msg := "(no sources)"
+		if model.sourceFilter != "" {
+			msg = "(no matches)"
+		}
+		lines = []string{mutedStyle.Render(msg)}
+	}
+	title := "Sources · " + model.group.title()
+	return wrapPane(title, lines, width, height, model.focus == focusSources)
+}
+
+func (model Model) renderFiles(width, height int) string {
+	visibleRows := paneListRows(height)
+	innerW := paneInnerWidth(width) - 2
+	if innerW < 4 {
+		innerW = 4
+	}
+	files := model.filteredFiles()
+	window := windowSlice(files, model.fileScroll, visibleRows)
+	lines := make([]string, 0, len(window))
+	for i, file := range window {
+		absIdx := model.fileScroll + i
+		label := fmt.Sprintf("%s  %s", statusMark(file.Status), file.Path)
+		if model.moves.Files[file.Path] {
+			label += " ⇄"
+		}
+		state := rowNormal
+		if absIdx == model.fileIdx {
+			if model.focus == focusFiles {
+				state = rowFocused
+			} else {
+				state = rowSelected
+			}
+		}
+		line := "  " + listLine(state, label, innerW)
+		lines = append(lines, line)
+	}
+	if len(lines) == 0 {
+		msg := "(no changed files)"
+		if model.fileFilter != "" {
+			msg = "(no matches)"
+		}
+		lines = []string{"  " + mutedStyle.Render(msg)}
+	}
+	return wrapPane("Files", lines, width, height, model.focus == focusFiles)
+}
+
+func (model Model) renderDiffPane(width, height int) string {
+	innerH := height - 2
+	if innerH < 1 {
+		innerH = 1
+	}
+	innerW := paneInnerWidth(width)
+	title := model.diffPaneTitle(innerW)
+	lines := model.diffPaneLines(innerW, innerH)
+	return wrapPane(title, lines, width, height, model.focus == focusDiff)
+}
+
+func wrapPane(title string, lines []string, width, height int, focused bool) string {
+	listRows := paneListRows(height)
+	if len(lines) > listRows {
+		lines = lines[:listRows]
+	}
+	for len(lines) < listRows {
+		lines = append(lines, "")
+	}
+	content := titleStyle.Render(title) + "\n" + strings.Join(lines, "\n")
+	style := paneStyle.Width(width).Height(height).MaxWidth(width).MaxHeight(height)
+	if focused {
+		style = style.BorderForeground(lipgloss.Color("62"))
+	}
+	return style.Render(content)
+}
+
+func paneListRows(height int) int {
+	inner := height - 2
+	if inner < 2 {
+		inner = 2
+	}
+	return inner - 1
+}

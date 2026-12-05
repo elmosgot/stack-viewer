@@ -1,0 +1,46 @@
+package source
+
+import "strings"
+
+func listWorkingFiles(repo string) ([]FileInfo, error) {
+	tracked, err := gitOutput(repo, "diff", "--name-status", "HEAD")
+	if err != nil {
+		tracked, err = gitOutput(repo, "diff", "--name-status")
+		if err != nil {
+			return nil, err
+		}
+	}
+	files := parseNameStatus(tracked)
+
+	untracked, err := gitOutput(repo, "ls-files", "--others", "--exclude-standard")
+	if err != nil {
+		return files, err
+	}
+	for _, line := range strings.Split(untracked, "\n") {
+		path := normPath(strings.TrimSpace(line))
+		if path == "" {
+			continue
+		}
+		files = append(files, FileInfo{Path: path, Status: StatusAdd})
+	}
+	return files, nil
+}
+
+func loadWorkingBodies(repo string, info FileInfo) (FileBodies, error) {
+	bodies := FileBodies{Path: info.Path, Status: info.Status}
+	var err error
+	if info.Status != StatusAdd {
+		bodies.Before, err = showBlob(repo, "HEAD", info.Path)
+		if err != nil {
+			bodies.Before = ""
+		}
+	}
+	if info.Status != StatusDelete {
+		bodies.After, err = readFileUTF8(repo, info.Path)
+		if err != nil {
+			return bodies, err
+		}
+	}
+	bodies.Stub = stubFor(info.Path, bodies.Before, bodies.After)
+	return bodies, nil
+}

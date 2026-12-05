@@ -1,0 +1,127 @@
+package ui
+
+import (
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/elmosgot/stack-viewer/internal/moves"
+)
+
+// Init starts loading sources.
+func (model Model) Init() tea.Cmd {
+	return loadEntriesCmd(model.repo)
+}
+
+// Update handles Bubble Tea messages.
+func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		model.width = msg.Width
+		model.height = msg.Height
+		model.syncAllScroll()
+		model = model.scrollDiff(0)
+		return model, nil
+	case entriesMsg:
+		return model.onEntries(msg)
+	case filesMsg:
+		return model.onFiles(msg)
+	case diffMsg:
+		return model.onDiff(msg)
+	case crossPeerMsg:
+		return model.onCrossPeer(msg)
+	case movesProgressMsg:
+		return model.onMovesProgress(msg)
+	case movesMsg:
+		return model.onMoves(msg)
+	case gotoPRMsg:
+		return model.onGotoPR(msg)
+	case tea.MouseMsg:
+		return model.onMouse(msg)
+	case tea.KeyMsg:
+		return model.onKey(msg)
+	}
+	return model, nil
+}
+
+func (model Model) onEntries(msg entriesMsg) (tea.Model, tea.Cmd) {
+	model.loading = false
+	if msg.err != nil {
+		model.errMsg = msg.err.Error()
+		return model, nil
+	}
+	model.entries = msg.entries
+	entries := model.filteredEntries()
+	model.entryIdx = firstAvailable(entries)
+	model.entryScroll = 0
+	model.fileScroll = 0
+	model.diffScroll = 0
+	model.rightOffset = 0
+	model.clearDiffFind()
+	model.errMsg = ""
+	model.syncAllScroll()
+	if model.entryIdx < 0 {
+		model.status = "no sources in " + model.group.title()
+		model.files = nil
+		model.diffRows = nil
+		model.changeBlockIdx = -1
+		return model, nil
+	}
+	entry := entries[model.entryIdx]
+	if !entry.Available {
+		model.files = nil
+		model.diffRows = nil
+		model.changeBlockIdx = -1
+		model.status = entry.Reason
+		return model, nil
+	}
+	model.loading = true
+	return model, loadFilesCmd(model.repo, entry)
+}
+
+func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
+	model.loading = false
+	if msg.err != nil {
+		model.errMsg = msg.err.Error()
+		model.files = nil
+		model.diffRows = nil
+		model.changeBlockIdx = -1
+		model.moves = moves.Index{}
+		model.movesState = ""
+		model.clearMoveStack()
+		return model, nil
+	}
+	model.files = msg.files
+	model.moves = moves.Index{}
+	model.movesState = ""
+	model.pendingLand = nil
+	model.clearMoveStack()
+	files := model.filteredFiles()
+	model.fileIdx = 0
+	if len(files) == 0 && model.fileFilter != "" {
+		model.diffRows = nil
+		model.diffStub = ""
+		model.clearDiffFind()
+		model.status = "no matches"
+		model.syncAllScroll()
+		return model, nil
+	}
+	model.fileScroll = 0
+	model.diffScroll = 0
+	model.rightOffset = 0
+	model.changeBlockIdx = -1
+	model.clearDiffFind()
+	model.errMsg = ""
+	model.status = ""
+	model.syncAllScroll()
+	if len(files) == 0 {
+		model.diffRows = nil
+		model.diffStub = ""
+		return model, nil
+	}
+	entry := model.selectedEntry()
+	model.movesSeq++
+	model.movesState = "indexing moves…"
+	indexCmd := indexMovesCmd(model.repo, entry, model.files, model.movesSeq)
+	model.loading = true
+	model, loadCmd := model.loadSelectedDiff()
+	return model, tea.Batch(loadCmd, indexCmd)
+}
