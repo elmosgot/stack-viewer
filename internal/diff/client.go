@@ -51,6 +51,7 @@ func Compare(before, after, policy string) (Result, error) {
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		return Result{}, fmt.Errorf("jbdiff json: %w", err)
 	}
+	result.Rows = demoteEqualChangeRows(result.Rows)
 	return result, nil
 }
 

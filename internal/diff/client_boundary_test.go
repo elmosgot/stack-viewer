@@ -151,12 +151,3 @@ func containsRemoved(segments []Segment, text string) bool {
 	}
 	return strings.Contains(combined, text)
 }
-
-func hasAnyKind(segments []Segment, kind SegmentKind) bool {
-	for _, segment := range segments {
-		if segment.Kind == kind {
-			return true
-		}
-	}
-	return false
-}
