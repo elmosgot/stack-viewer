@@ -34,6 +34,22 @@ func (model Model) onLegendKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "i", keyEsc:
 		return model.toggleLegend()
+	case "up", "k":
+		return model.scrollLegend(-1), nil
+	case "down", "j":
+		return model.scrollLegend(1), nil
+	case "pgup":
+		page := legendLayout(model.width, model.height, model.legendScroll).pageSize
+		if page < 1 {
+			page = 1
+		}
+		return model.scrollLegend(-page), nil
+	case "pgdown":
+		page := legendLayout(model.width, model.height, model.legendScroll).pageSize
+		if page < 1 {
+			page = 1
+		}
+		return model.scrollLegend(page), nil
 	case "q", "ctrl+c":
 		return model, tea.Quit
 	default:

@@ -26,57 +26,57 @@ const (
 
 // Model is the Bubble Tea root model.
 type Model struct {
-	repo             string
-	width            int
-	height           int
-	focus            focusPane
-	stack            source.Stack
-	extraPRs         []source.Entry
-	expanded         map[string]bool
-	commitSelections map[string]source.Entry
-	files            []source.FileInfo
-	entryIdx         int
-	fileIdx          int
-	fileRowIdx       int // cursor in fileListRows (dirs + files)
-	entryScroll      int
-	fileScroll       int
-	diffScroll       int
-	rightOffset      int
-	diffColOffset    int
-	diffLanding      landing
-	diffRows         []diff.Row
-	diffStub         string
-	status           string
-	errMsg           string
-	loading          bool
-	spinner          spinner.Model
-	stackLoaded      bool
-	filesSeq         uint64
-	diffSeq          uint64
-	changeBlockIdx   int
-	gotoActive       bool
-	gotoInput        string
-	gotoPR           bool
-	findActive       bool
-	findInput        string
-	sourceFilter     string
-	fileFilter       string
-	diffFind         string
-	findMatchIdx     int
-	moves            moves.Index
-	movesSeq         uint64
-	movesState       string
-	pendingLand      *moves.Target
-	pendingRestore   *moveReturn
-	moveStack        []moveReturn
-	crossPeer        *crossPeer
-	crossSeq         uint64
-	forceOpen        bool
-	preserveDiffView bool // whitespace reload: keep scroll/offsets/forceOpen
-	expandUnchanged  bool
-	unified          bool
-	wsPolicy         string
-	commitPicker     *commitPicker
+	repo                 string
+	width                int
+	height               int
+	focus                focusPane
+	stack                source.Stack
+	extraPRs             []source.Entry
+	expanded             map[string]bool
+	commitSelections     map[string]source.Entry
+	files                []source.FileInfo
+	entryIdx             int
+	fileIdx              int
+	fileRowIdx           int // cursor in fileListRows (dirs + files)
+	entryScroll          int
+	fileScroll           int
+	diffScroll           int
+	rightOffset          int
+	diffColOffset        int
+	diffLanding          landing
+	diffRows             []diff.Row
+	diffStub             string
+	status               string
+	errMsg               string
+	loading              bool
+	spinner              spinner.Model
+	stackLoaded          bool
+	filesSeq             uint64
+	diffSeq              uint64
+	changeBlockIdx       int
+	gotoActive           bool
+	gotoInput            string
+	gotoPR               bool
+	findActive           bool
+	findInput            string
+	sourceFilter         string
+	fileFilter           string
+	diffFind             string
+	findMatchIdx         int
+	moves                moves.Index
+	movesSeq             uint64
+	movesState           string
+	pendingLand          *moves.Target
+	pendingRestore       *moveReturn
+	moveStack            []moveReturn
+	crossPeer            *crossPeer
+	crossSeq             uint64
+	forceOpen            bool
+	preserveDiffView     bool // whitespace reload: keep scroll/offsets/forceOpen
+	expandUnchanged      bool
+	unified              bool
+	wsPolicy             string
+	commitPicker         *commitPicker
 	leftWidth            int  // preferred left column width; 0 = auto
 	sourcesHeight        int  // preferred Sources pane height; 0 = auto half
 	diffLeftHalf         int  // preferred Diff left half width; 0 = equal
@@ -84,6 +84,7 @@ type Model struct {
 	draggingSourcesSplit bool // mouse drag on Sources/Files divider
 	draggingDiffSplit    bool // mouse drag on Diff old/new divider
 	legendActive         bool
+	legendScroll         int
 }
 
 // New creates a model for repo.
