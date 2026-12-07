@@ -15,7 +15,9 @@ func ExpandUnified(display []DisplayRow) []DisplayRow {
 			})
 			continue
 		}
-		if sideHasText(row.Left) {
+		// Only stack as −/+ when the side actually carries that kind (not
+		// unchanged text sitting next to an empty added/removed span).
+		if hasAnyKind(row.Left, KindRemoved) {
 			out = append(out, DisplayRow{
 				Kind: displayKindRow,
 				Row: Row{
@@ -25,7 +27,7 @@ func ExpandUnified(display []DisplayRow) []DisplayRow {
 				Unified: UnifiedRemoved,
 			})
 		}
-		if sideHasText(row.Right) {
+		if hasAnyKind(row.Right, KindAdded) {
 			out = append(out, DisplayRow{
 				Kind: displayKindRow,
 				Row: Row{

@@ -94,21 +94,16 @@ func (model Model) onStack(msg stackMsg) (tea.Model, tea.Cmd) {
 		model.status = entry.Reason
 		return model, nil
 	}
-	model.loading = true
-	return model, loadFilesCmd(model.repo, entry)
+	return model.beginLoadFiles(entry)
 }
 
 func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
+	if msg.seq != model.filesSeq {
+		return model, nil
+	}
 	model.loading = false
 	if msg.err != nil {
-		model.errMsg = msg.err.Error()
-		model.files = nil
-		model.diffRows = nil
-		model.changeBlockIdx = -1
-		model.moves = moves.Index{}
-		model.movesState = ""
-		model.clearMoveStack()
-		return model, nil
+		return model.onFilesError(msg.err), nil
 	}
 	model.files = msg.files
 	model.moves = moves.Index{}
@@ -118,12 +113,7 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 	files := model.filteredFiles()
 	model.fileIdx = 0
 	if len(files) == 0 && model.fileFilter != "" {
-		model.diffRows = nil
-		model.diffStub = ""
-		model.clearDiffFind()
-		model.status = statusNoMatches
-		model.syncAllScroll()
-		return model, nil
+		return model.onFilesNoMatches(), nil
 	}
 	model.fileScroll = 0
 	model.diffScroll = 0
@@ -147,4 +137,24 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 	model.loading = true
 	model, loadCmd := model.loadSelectedDiff()
 	return model, tea.Batch(loadCmd, indexCmd)
+}
+
+func (model Model) onFilesError(err error) Model {
+	model.errMsg = err.Error()
+	model.files = nil
+	model.diffRows = nil
+	model.changeBlockIdx = -1
+	model.moves = moves.Index{}
+	model.movesState = ""
+	model.clearMoveStack()
+	return model
+}
+
+func (model Model) onFilesNoMatches() Model {
+	model.diffRows = nil
+	model.diffStub = ""
+	model.clearDiffFind()
+	model.status = statusNoMatches
+	model.syncAllScroll()
+	return model
 }

@@ -84,9 +84,8 @@ func (model Model) selectPREntry(entry source.Entry) (tea.Model, tea.Cmd) {
 	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.syncAllScroll()
-	model.loading = true
 	model.status = ""
-	return model, loadFilesCmd(model.repo, entry)
+	return model.beginLoadFiles(entry)
 }
 
 func findPRInStack(model Model, id string) (source.Entry, bool) {

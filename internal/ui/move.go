@@ -49,8 +49,7 @@ func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 		return model, nil
 	}
 	model.changeBlockIdx = -1
-	model.loading = true
-	return model, loadFilesCmd(model.repo, entry)
+	return model.beginLoadFiles(entry)
 }
 
 func (model Model) moveFile(delta int) (tea.Model, tea.Cmd) {
@@ -136,10 +135,7 @@ func (model Model) loadRowEntry(row sourceRow) (tea.Model, tea.Cmd) {
 	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.expandUnchanged = false
-	model.clearDiffFind()
-	model.clearMoveStack()
-	model.loading = true
-	return model, loadFilesCmd(model.repo, entry)
+	return model.beginLoadFiles(entry)
 }
 
 // ensure source import used when KindCommits referenced elsewhere

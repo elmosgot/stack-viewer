@@ -170,9 +170,8 @@ func (model Model) applyCommitPicker() (tea.Model, tea.Cmd) {
 		model.entryIdx = firstSelectableRow(rows)
 	}
 	model.syncAllScroll()
-	model.loading = true
 	conflicts := source.CommitConflicts(model.repo, entry.ID)
-	cmd := loadFilesCmd(model.repo, entry)
+	model, cmd := model.beginLoadFiles(entry)
 	if len(conflicts) > 0 {
 		model.status = fmt.Sprintf(
 			"%d commits skipped (conflict): %s",

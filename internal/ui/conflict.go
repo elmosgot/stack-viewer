@@ -59,5 +59,5 @@ func (model Model) onConflictResolve(msg conflictResolveMsg) (tea.Model, tea.Cmd
 	if entry.ID == "" {
 		return model, nil
 	}
-	return model, loadFilesCmd(model.repo, entry)
+	return model.beginLoadFiles(entry)
 }

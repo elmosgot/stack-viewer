@@ -50,6 +50,7 @@ type Model struct {
 	loading          bool
 	spinner          spinner.Model
 	stackLoaded      bool
+	filesSeq         uint64
 	diffSeq          uint64
 	changeBlockIdx   int
 	gotoActive       bool

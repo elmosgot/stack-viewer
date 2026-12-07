@@ -12,6 +12,7 @@ type stackMsg struct {
 }
 
 type filesMsg struct {
+	seq   uint64
 	files []source.FileInfo
 	err   error
 }
