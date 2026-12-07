@@ -26,12 +26,12 @@ func (model Model) openFind() (tea.Model, tea.Cmd) {
 
 func (model Model) onFindKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
-	case "esc":
+	case keyEsc:
 		return model.clearFindPrompt()
-	case "enter":
+	case keyEnter:
 		model.findActive = false
 		return model, nil
-	case "backspace":
+	case keyBackspace:
 		if len(model.findInput) > 0 {
 			model.findInput = model.findInput[:len(model.findInput)-1]
 		}
@@ -80,7 +80,7 @@ func (model Model) filteredEntries() []source.Entry {
 	rows := model.sourceRows()
 	out := make([]source.Entry, 0, len(rows))
 	for _, row := range rows {
-		if row.selectable && row.entry.Kind != "" && row.entry.Kind != "commits-picker" {
+		if row.selectable && row.entry.Kind != "" && row.entry.Kind != kindCommitsPick {
 			out = append(out, row.entry)
 		}
 	}

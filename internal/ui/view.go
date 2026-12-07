@@ -20,7 +20,9 @@ func (model Model) View() string {
 	header := formatAppHeader(model.repo, model.selectedSourceLabel(), model.width)
 	footer := model.renderFooter()
 	help := helpStyle.Render(
-		"↑↓ move/scroll · tab focus · →/← expand · +/- resize · b link · c commits · n/p block · e expand · u view · w whitespace · ]/[ file · f filter/find · </> find · m moved · o open large · esc back · g goto/PR · F1 local · F2 current · r refresh · q quit",
+		"↑↓ move/scroll · tab focus · →/← expand · +/- resize · b link · c commits · " +
+			"n/p block · e expand · u view · w whitespace · ]/[ file · f filter/find · " +
+			"</> find · m moved · o open large · esc back · g goto/PR · F1 local · F2 current · r refresh · q quit",
 	)
 	frame := lipgloss.JoinVertical(lipgloss.Left, header, body, footer, help)
 	return padFrame(frame, model.width, model.height)

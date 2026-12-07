@@ -19,7 +19,7 @@ func (model Model) peerBlockBounds(peerDisp []diff.DisplayRow) (start, end int) 
 	minIdx, maxIdx := -1, -1
 	for i := curStart; i < curEnd && i < len(curDisp); i++ {
 		item := curDisp[i]
-		if item.Kind == "collapse" {
+		if item.Kind == kindCollapse {
 			continue
 		}
 		for _, target := range model.peerTargetsFromRow(path, item.Row, peer.path) {

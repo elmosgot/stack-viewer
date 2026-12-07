@@ -115,7 +115,7 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 		model.diffRows = nil
 		model.diffStub = ""
 		model.clearDiffFind()
-		model.status = "no matches"
+		model.status = statusNoMatches
 		model.syncAllScroll()
 		return model, nil
 	}

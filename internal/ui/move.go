@@ -37,7 +37,7 @@ func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 	model.clearMoveStack()
 	model.syncAllScroll()
 	entry := rows[next].entry
-	if entry.Kind == "commits-picker" {
+	if entry.Kind == kindCommitsPick {
 		return model.openCommitPicker(entry.ID)
 	}
 	if !entry.Available {
@@ -114,7 +114,7 @@ func (model Model) collapseOrParent() (tea.Model, tea.Cmd) {
 
 func (model Model) loadRowEntry(row sourceRow) (tea.Model, tea.Cmd) {
 	entry := row.entry
-	if entry.Kind == "commits-picker" {
+	if entry.Kind == kindCommitsPick {
 		return model.openCommitPicker(entry.ID)
 	}
 	if entry.Kind == "" {

@@ -4,7 +4,7 @@ import "github.com/elmosgot/stack-viewer/internal/diff"
 
 func (model Model) nextLandingScroll() int {
 	display := model.diffDisplay()
-	target := -1
+	var target int
 	switch model.diffLanding {
 	case landLastBlock:
 		target = diff.LastChangeBlock(display)

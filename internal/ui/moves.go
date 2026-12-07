@@ -44,7 +44,7 @@ func (model Model) movedTargetAtCursor() (moves.Key, moves.Target, bool) {
 	start, end := model.movedSearchRange(display)
 	for i := start; i < end; i++ {
 		item := display[i]
-		if item.Kind == "collapse" {
+		if item.Kind == kindCollapse {
 			continue
 		}
 		if key, target, ok := model.movedFromRow(path, item.Row); ok {

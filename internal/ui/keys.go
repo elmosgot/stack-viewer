@@ -19,54 +19,86 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	key := msg.String()
 	if jump, ok := jumpFromKey(key); ok {
-		model = jump(model)
-		rows := model.sourceRows()
-		if model.entryIdx < 0 || model.entryIdx >= len(rows) {
-			return model, nil
-		}
-		return model.loadRowEntry(rows[model.entryIdx])
+		return model.applyJumpKey(jump)
 	}
+	if next, cmd, handled := model.onNavKey(key); handled {
+		return next, cmd
+	}
+	return model.onActionKey(key)
+}
+
+func (model Model) applyJumpKey(jump func(Model) Model) (tea.Model, tea.Cmd) {
+	model = jump(model)
+	rows := model.sourceRows()
+	if model.entryIdx < 0 || model.entryIdx >= len(rows) {
+		return model, nil
+	}
+	return model.loadRowEntry(rows[model.entryIdx])
+}
+
+func (model Model) onNavKey(key string) (tea.Model, tea.Cmd, bool) {
 	switch key {
-	case "esc":
-		return model.onEscKey()
+	case keyEsc:
+		next, cmd := model.onEscKey()
+		return next, cmd, true
 	case "q", "ctrl+c":
-		return model, tea.Quit
+		return model, tea.Quit, true
 	case "tab":
 		model.focus = nextFocus(model.focus)
-		return model, nil
+		return model, nil, true
 	case "up", "k":
-		return model.move(-1)
+		next, cmd := model.move(-1)
+		return next, cmd, true
 	case "down", "j":
-		return model.move(1)
+		next, cmd := model.move(1)
+		return next, cmd, true
 	case "right", "l":
 		if model.focus == focusSources {
-			return model.toggleExpand()
+			next, cmd := model.toggleExpand()
+			return next, cmd, true
 		}
-		return model, nil
+		return model, nil, true
 	case "left", "h":
 		if model.focus == focusSources {
-			return model.collapseOrParent()
+			next, cmd := model.collapseOrParent()
+			return next, cmd, true
 		}
-		return model, nil
+		return model, nil, true
 	case "alt+up":
-		return model.onSideScrollKey(-1, false)
+		next, cmd := model.onSideScrollKey(-1, false)
+		return next, cmd, true
 	case "alt+down":
-		return model.onSideScrollKey(1, false)
+		next, cmd := model.onSideScrollKey(1, false)
+		return next, cmd, true
 	case "alt+shift+up":
-		return model.onSideScrollKey(-1, true)
+		next, cmd := model.onSideScrollKey(-1, true)
+		return next, cmd, true
 	case "alt+shift+down":
-		return model.onSideScrollKey(1, true)
+		next, cmd := model.onSideScrollKey(1, true)
+		return next, cmd, true
 	case "=":
-		return model.onRealignKey()
+		next, cmd := model.onRealignKey()
+		return next, cmd, true
 	case "+", "-":
-		if model.focus == focusSources || model.focus == focusFiles {
-			delta := leftResizeStep
-			if key == "-" {
-				delta = -leftResizeStep
-			}
-			return model.resizeLeft(delta), nil
-		}
-		return model, nil
+		return model.onResizeKey(key)
+	default:
+		return model, nil, false
+	}
+}
+
+func (model Model) onResizeKey(key string) (tea.Model, tea.Cmd, bool) {
+	if model.focus != focusSources && model.focus != focusFiles {
+		return model, nil, true
+	}
+	delta := leftResizeStep
+	if key == "-" {
+		delta = -leftResizeStep
+	}
+	return model.resizeLeft(delta), nil, true
+}
+
+func (model Model) onActionKey(key string) (tea.Model, tea.Cmd) {
+	switch key {
 	case "n":
 		return model.jumpNextBlock()
 	case "p":
@@ -100,8 +132,9 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "r":
 		model.loading = true
 		return model, loadEntriesCmd(model.repo)
+	default:
+		return model, nil
 	}
-	return model, nil
 }
 
 func (model Model) onCommitsKey() (tea.Model, tea.Cmd) {

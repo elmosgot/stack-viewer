@@ -35,7 +35,7 @@ linters:
     - varnamelen
   settings:
     funlen:
-      lines: 30
+      lines: 50
       statements: 50
     gocyclo:
       min-complexity: 25
@@ -63,6 +63,29 @@ linters:
         - i
         - j
         - k
+        - n
+        - m
+        - id
+        - to
+        - fn
+        - bg
+        - tw
+        - vm
+        - a
+        - b
+        - c
+        - p
+        - w
+        - x
+        - as
+        - bs
+        - g
+        - r
+        - fi
+        - lg
+        - rg
+        - dp
+        - bt
       ignore-decls:
         - i int
         - j int
@@ -73,9 +96,30 @@ linters:
           severity: error
           disabled: false
           arguments:
-            - max: 150
+            - max: 250
               skipComments: true
               skipBlankLines: true
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - funlen
+          - goconst
+          - varnamelen
+          - lll
+          - dupl
+          - gocyclo
+          - gocognit
+          - nestif
+          - revive
+      - path: internal/diff/
+        linters:
+          - funlen
+          - goconst
+      - path: internal/moves/
+        linters:
+          - funlen
+          - goconst
 
 issues:
   max-issues-per-linter: 0

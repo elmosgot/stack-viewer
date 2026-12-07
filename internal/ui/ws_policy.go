@@ -2,20 +2,20 @@ package ui
 
 func nextWhitespacePolicy(policy string) string {
 	switch policy {
-	case "ignore":
-		return "default"
-	case "default":
-		return "trim"
+	case wsIgnore:
+		return wsDefault
+	case wsDefault:
+		return wsTrim
 	default:
-		return "ignore"
+		return wsIgnore
 	}
 }
 
 func whitespaceLabel(policy string) string {
 	switch policy {
-	case "ignore":
+	case wsIgnore:
 		return "ws:ignore"
-	case "default":
+	case wsDefault:
 		return "ws:exact"
 	default:
 		return "ws:trim"

@@ -83,7 +83,7 @@ func (model Model) onCommitPickerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.onCommitPickerFindKey(msg)
 	}
 	switch msg.String() {
-	case "esc":
+	case keyEsc:
 		return model.closeCommitPicker(), nil
 	case "f":
 		picker.findOn = true
@@ -102,7 +102,7 @@ func (model Model) onCommitPickerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return model, nil
-	case "enter":
+	case keyEnter:
 		return model.applyCommitPicker()
 	case "up", "k":
 		if picker.idx > 0 {
@@ -121,14 +121,14 @@ func (model Model) onCommitPickerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (model Model) onCommitPickerFindKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	picker := model.commitPicker
 	switch msg.String() {
-	case "esc":
+	case keyEsc:
 		picker.findOn = false
 		picker.filter = ""
 		return model, nil
-	case "enter":
+	case keyEnter:
 		picker.findOn = false
 		return model, nil
-	case "backspace":
+	case keyBackspace:
 		if len(picker.filter) > 0 {
 			picker.filter = picker.filter[:len(picker.filter)-1]
 		}

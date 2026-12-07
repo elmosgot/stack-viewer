@@ -37,7 +37,7 @@ func loadDiffCmd(repo string, entry source.Entry, info source.FileInfo, seq uint
 			return diffMsg{seq: seq, stub: source.FormatStubHint(bodies.Stub)}
 		}
 		if policy == "" {
-			policy = "trim"
+			policy = wsTrim
 		}
 		result, err := diff.Compare(bodies.Before, bodies.After, policy)
 		if err != nil {

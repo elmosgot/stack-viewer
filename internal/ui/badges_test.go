@@ -59,7 +59,7 @@ func TestBranchFlagsMergedGoneStale(t *testing.T) {
 func TestNodeBadgesIncludesIdentityAndFlags(t *testing.T) {
 	node := &source.StackNode{
 		Branch: "feature/x", Current: true, WorktreePath: "/tmp/wt",
-		PR: &source.PRInfo{Number: 12, Draft: true, CI: "pass"},
+		PR:     &source.PRInfo{Number: 12, Draft: true, CI: "pass"},
 		Merged: true,
 	}
 	bs := nodeBadges(node)

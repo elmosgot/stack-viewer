@@ -55,7 +55,8 @@ func compareGit(t *testing.T, repo, beforeSpec, afterSpec string) []diff.Row {
 
 func gitShow(t *testing.T, repo, spec string) string {
 	t.Helper()
-	out, err := exec.Command("git", "-C", repo, "show", spec).Output()
+	// #nosec G204 -- test helper, repo/spec from temp fixture
+	out, err := exec.CommandContext(t.Context(), "git", "-C", repo, "show", spec).Output()
 	if err != nil {
 		return ""
 	}

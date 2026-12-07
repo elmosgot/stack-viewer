@@ -31,7 +31,7 @@ func indexMovesCmd(repo string, entry source.Entry, files []source.FileInfo, seq
 		}
 	}
 	if policy == "" {
-		policy = "trim"
+		policy = wsTrim
 	}
 	return stepMoves(movesWork{seq: seq, repo: repo, entry: entry, files: files, policy: policy})
 }

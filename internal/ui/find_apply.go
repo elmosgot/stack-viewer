@@ -19,7 +19,7 @@ func (model Model) afterSourceFilterChange() (tea.Model, tea.Cmd) {
 		model.diffRows = nil
 		model.diffStub = ""
 		model.changeBlockIdx = -1
-		model.status = "no matches"
+		model.status = statusNoMatches
 		return model, nil
 	}
 	entry := rows[model.entryIdx].entry
@@ -42,7 +42,7 @@ func (model Model) afterFileFilterChange() (tea.Model, tea.Cmd) {
 		model.diffStub = ""
 		model.changeBlockIdx = -1
 		model.clearDiffFind()
-		model.status = "no matches"
+		model.status = statusNoMatches
 		model.syncFileScroll()
 		return model, nil
 	}
@@ -90,18 +90,6 @@ func indexOfSourceRow(rows []sourceRow, target source.Entry) int {
 			if row.selectable && row.entry.Kind == target.Kind && row.entry.ID == target.ID {
 				return i
 			}
-		}
-	}
-	return -1
-}
-
-func indexOfEntry(entries []source.Entry, target source.Entry) int {
-	if target.Label == "" && target.Kind == "" {
-		return -1
-	}
-	for i, entry := range entries {
-		if entry.Label == target.Label && entry.Kind == target.Kind {
-			return i
 		}
 	}
 	return -1

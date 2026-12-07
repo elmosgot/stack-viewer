@@ -84,13 +84,13 @@ func New(repo string) Model {
 			branchesGroupKey: true,
 		},
 		commitSelections: make(map[string]source.Entry),
-		changeBlockIdx:   -1, findMatchIdx: -1, wsPolicy: "trim",
+		changeBlockIdx:   -1, findMatchIdx: -1, wsPolicy: wsTrim,
 	}
 }
 
 func (model Model) whitespacePolicy() string {
 	if model.wsPolicy == "" {
-		return "trim"
+		return wsTrim
 	}
 	return model.wsPolicy
 }

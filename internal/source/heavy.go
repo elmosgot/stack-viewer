@@ -27,13 +27,13 @@ func matchesHeavyAsset(path string) bool {
 
 func stubFor(path, before, after string) string {
 	if matchesHeavyAsset(path) {
-		return "heavy_asset"
+		return stubHeavyAsset
 	}
 	if len(before) > hunkMaxBytes || len(after) > hunkMaxBytes {
-		return "oversize"
+		return stubOversize
 	}
 	if hasNullByte(before, after) {
-		return "heavy_asset"
+		return stubHeavyAsset
 	}
 	return ""
 }

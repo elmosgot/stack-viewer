@@ -15,7 +15,7 @@ func (model Model) jumpFind(delta int) (tea.Model, tea.Cmd) {
 	matches := model.findDiffMatches()
 	if len(matches) == 0 {
 		model.findMatchIdx = -1
-		model.status = "no matches"
+		model.status = statusNoMatches
 		return model, nil
 	}
 	idx := model.findMatchIdx + delta
@@ -35,7 +35,7 @@ func (model Model) findDiffMatches() []int {
 	display := model.diffDisplay()
 	matches := make([]int, 0)
 	for i, item := range display {
-		if item.Kind == "collapse" {
+		if item.Kind == kindCollapse {
 			continue
 		}
 		if containsFold(joinSegs(item.Row.Left), model.diffFind) ||
@@ -59,7 +59,7 @@ func (model Model) syncDiffFind(fromViewport bool) Model {
 	if len(matches) == 0 {
 		model.findMatchIdx = -1
 		if model.diffFind != "" {
-			model.status = "no matches"
+			model.status = statusNoMatches
 		}
 		return model
 	}
@@ -114,7 +114,7 @@ func (model Model) findStatusText() string {
 	}
 	total := len(model.findDiffMatches())
 	if total == 0 {
-		return "no matches"
+		return statusNoMatches
 	}
 	return "find: " + itoa(model.findMatchIdx+1) + "/" + itoa(total)
 }

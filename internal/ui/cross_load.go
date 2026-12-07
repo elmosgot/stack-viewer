@@ -46,7 +46,7 @@ func loadCrossPeerCmd(
 			return crossPeerMsg{seq: seq, err: stubError(source.FormatStubHint(bodies.Stub))}
 		}
 		if policy == "" {
-			policy = "trim"
+			policy = wsTrim
 		}
 		result, err := diff.Compare(bodies.Before, bodies.After, policy)
 		if err != nil {

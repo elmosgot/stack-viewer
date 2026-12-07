@@ -161,7 +161,7 @@ func TestJumpLinkedNoLink(t *testing.T) {
 	model := Model{
 		width: 80, height: 24, focus: focusSources,
 		stack: source.Stack{
-			Root: "main",
+			Root:  "main",
 			Nodes: []*source.StackNode{{Branch: "acceptance", Parent: "main"}},
 		},
 		expanded:         map[string]bool{branchesGroupKey: true},

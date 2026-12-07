@@ -11,14 +11,14 @@ import (
 func (model Model) onGotoKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	switch key {
-	case "esc":
+	case keyEsc:
 		model.gotoActive = false
 		model.gotoInput = ""
 		model.gotoPR = false
 		return model, nil
-	case "enter":
+	case keyEnter:
 		return model.submitGoto()
-	case "backspace":
+	case keyBackspace:
 		if len(model.gotoInput) > 0 {
 			model.gotoInput = model.gotoInput[:len(model.gotoInput)-1]
 		}

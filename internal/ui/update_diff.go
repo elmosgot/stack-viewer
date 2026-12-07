@@ -2,8 +2,6 @@ package ui
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
-
-	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
 func (model Model) onDiff(msg diffMsg) (tea.Model, tea.Cmd) {
@@ -13,28 +11,11 @@ func (model Model) onDiff(msg diffMsg) (tea.Model, tea.Cmd) {
 	model.loading = false
 	model.clearDiffFind()
 	if msg.err != nil {
-		model.errMsg = msg.err.Error()
-		model.diffRows = nil
-		model.diffStub = ""
-		model.diffLanding = landTop
-		model.diffScroll = 0
-		model.rightOffset = 0
-		model.changeBlockIdx = -1
-		model.pendingLand = nil
-		return model, nil
+		return model.resetDiffError(msg.err.Error()), nil
 	}
 	model.errMsg = ""
 	if msg.stub != "" {
-		model.diffRows = nil
-		model.diffStub = msg.stub
-		model.status = "skipped: " + msg.stub
-		model.diffLanding = landTop
-		model.diffScroll = 0
-		model.rightOffset = 0
-		model.changeBlockIdx = -1
-		model.pendingLand = nil
-		model.forceOpen = false
-		return model, nil
+		return model.resetDiffStub(msg.stub), nil
 	}
 	model.diffRows = msg.rows
 	model.diffStub = ""
@@ -62,14 +43,27 @@ func (model Model) onDiff(msg diffMsg) (tea.Model, tea.Cmd) {
 	return model, nil
 }
 
-func firstAvailable(entries []source.Entry) int {
-	for i, entry := range entries {
-		if entry.Available {
-			return i
-		}
-	}
-	if len(entries) == 0 {
-		return -1
-	}
-	return 0
+func (model Model) resetDiffError(message string) Model {
+	model.errMsg = message
+	model.diffRows = nil
+	model.diffStub = ""
+	model.diffLanding = landTop
+	model.diffScroll = 0
+	model.rightOffset = 0
+	model.changeBlockIdx = -1
+	model.pendingLand = nil
+	return model
+}
+
+func (model Model) resetDiffStub(stub string) Model {
+	model.diffRows = nil
+	model.diffStub = stub
+	model.status = "skipped: " + stub
+	model.diffLanding = landTop
+	model.diffScroll = 0
+	model.rightOffset = 0
+	model.changeBlockIdx = -1
+	model.pendingLand = nil
+	model.forceOpen = false
+	return model
 }

@@ -51,7 +51,8 @@ func prSHAs(repo, number string) (base, head string, err error) {
 func mergeBaseOr(repo, a, b string) (string, error) {
 	out, err := gitOutput(repo, "merge-base", a, b)
 	if err != nil {
-		return strings.TrimSpace(a), nil
+		// Unrelated histories: fall back to the requested base tip.
+		return strings.TrimSpace(a), nil //nolint:nilerr
 	}
 	mb := strings.TrimSpace(out)
 	if mb == "" {

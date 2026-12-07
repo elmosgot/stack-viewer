@@ -40,7 +40,7 @@ func (model Model) diffModeMarker() string {
 		parts = append(parts, "unified")
 	}
 	policy := model.whitespacePolicy()
-	if policy != "trim" {
+	if policy != wsTrim {
 		parts = append(parts, whitespaceLabel(policy))
 	}
 	return strings.Join(parts, " · ")

@@ -150,7 +150,7 @@ func TestSourceRowsTopSections(t *testing.T) {
 	originIdx := indexOfLabel(rows, "origin")
 	branchesIdx := indexOfLabel(rows, branchesGroupLabel)
 	worktreesIdx := indexOfLabel(rows, worktreesGroupLabel)
-	if !(branchesIdx < originIdx && originIdx < worktreesIdx) {
+	if branchesIdx >= originIdx || originIdx >= worktreesIdx {
 		t.Fatalf("section order branches=%d origin=%d worktrees=%d", branchesIdx, originIdx, worktreesIdx)
 	}
 }
