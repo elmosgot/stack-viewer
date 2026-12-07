@@ -1,11 +1,13 @@
 package ui
 
 const (
-	minLeftWidth   = 16
-	minRightWidth  = 24
-	defaultMaxLeft = 30
-	leftResizeStep = 2
-	splitDragSlop  = 1
+	minLeftWidth    = 16
+	minRightWidth   = 24
+	defaultMaxLeft  = 30
+	leftResizeStep  = 2
+	splitDragSlop   = 1
+	minSourcesHeight = 4
+	minFilesHeight   = 4
 )
 
 func (model Model) bodyHeight() int {
@@ -81,13 +83,20 @@ func (model Model) setLeftWidth(width int) Model {
 
 func (model Model) leftSplitHeights() (sourcesH, filesH int) {
 	bodyH := model.bodyHeight()
+	if model.sourcesHeight > 0 {
+		return clampLeftSplitHeights(bodyH, model.sourcesHeight)
+	}
+	return autoLeftSplitHeights(bodyH)
+}
+
+func autoLeftSplitHeights(bodyH int) (sourcesH, filesH int) {
 	sourcesH = bodyH / 2
-	if sourcesH < 4 {
-		sourcesH = 4
+	if sourcesH < minSourcesHeight {
+		sourcesH = minSourcesHeight
 	}
 	filesH = bodyH - sourcesH
-	if filesH < 4 {
-		filesH = 4
+	if filesH < minFilesHeight {
+		filesH = minFilesHeight
 		sourcesH = bodyH - filesH
 		if sourcesH < 3 {
 			sourcesH = 3
@@ -97,4 +106,30 @@ func (model Model) leftSplitHeights() (sourcesH, filesH int) {
 		filesH = bodyH - sourcesH
 	}
 	return sourcesH, filesH
+}
+
+func clampLeftSplitHeights(bodyH, sourcesH int) (int, int) {
+	if bodyH < minSourcesHeight+minFilesHeight {
+		return autoLeftSplitHeights(bodyH)
+	}
+	if sourcesH < minSourcesHeight {
+		sourcesH = minSourcesHeight
+	}
+	maxSources := bodyH - minFilesHeight
+	if sourcesH > maxSources {
+		sourcesH = maxSources
+	}
+	return sourcesH, bodyH - sourcesH
+}
+
+func (model Model) setSourcesHeight(height int) Model {
+	sourcesH, _ := clampLeftSplitHeights(model.bodyHeight(), height)
+	model.sourcesHeight = sourcesH
+	return model
+}
+
+// sourcesFilesDividerY is the screen row where the Files pane starts (app header at 0).
+func (model Model) sourcesFilesDividerY() int {
+	sourcesH, _ := model.leftSplitHeights()
+	return 1 + sourcesH
 }

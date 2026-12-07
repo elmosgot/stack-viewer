@@ -77,9 +77,11 @@ type Model struct {
 	unified          bool
 	wsPolicy         string
 	commitPicker     *commitPicker
-	leftWidth        int  // preferred left column width; 0 = auto
-	draggingSplit    bool // mouse drag on left/right divider
-	legendActive     bool
+	leftWidth            int  // preferred left column width; 0 = auto
+	sourcesHeight        int  // preferred Sources pane height; 0 = auto half
+	draggingSplit        bool // mouse drag on left/right divider
+	draggingSourcesSplit bool // mouse drag on Sources/Files divider
+	legendActive         bool
 }
 
 // New creates a model for repo.

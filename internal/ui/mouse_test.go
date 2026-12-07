@@ -61,6 +61,51 @@ func TestMouseDragResizesLeft(t *testing.T) {
 	}
 }
 
+func TestMouseDragResizesSourcesSplit(t *testing.T) {
+	model := Model{width: 100, height: 24}
+	divY := model.sourcesFilesDividerY()
+	got, _ := model.onMouse(tea.MouseMsg{
+		X: 5, Y: divY, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+	m := got.(Model)
+	if !m.draggingSourcesSplit {
+		t.Fatal("expected sources split drag start")
+	}
+	if m.draggingSplit {
+		t.Fatal("column drag should not start")
+	}
+	got, _ = m.onMouse(tea.MouseMsg{
+		X: 5, Y: 14, Action: tea.MouseActionMotion, Button: tea.MouseButtonLeft,
+	})
+	m = got.(Model)
+	if m.sourcesHeight != 13 {
+		t.Fatalf("sourcesHeight=%d want 13", m.sourcesHeight)
+	}
+	got, _ = m.onMouse(tea.MouseMsg{
+		X: 5, Y: 14, Action: tea.MouseActionRelease, Button: tea.MouseButtonLeft,
+	})
+	m = got.(Model)
+	if m.draggingSourcesSplit {
+		t.Fatal("expected drag end")
+	}
+	if m.sourcesHeight != 13 {
+		t.Fatalf("height after release=%d", m.sourcesHeight)
+	}
+}
+
+func TestMouseColumnDragWinsAtCorner(t *testing.T) {
+	model := Model{width: 100, height: 24}
+	leftW, _ := model.paneWidths()
+	divY := model.sourcesFilesDividerY()
+	got, _ := model.onMouse(tea.MouseMsg{
+		X: leftW, Y: divY, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+	m := got.(Model)
+	if !m.draggingSplit || m.draggingSourcesSplit {
+		t.Fatalf("want column drag only: split=%v sources=%v", m.draggingSplit, m.draggingSourcesSplit)
+	}
+}
+
 func TestMouseWheelOnLeftIgnoredWhenDiffFocused(t *testing.T) {
 	model := sideScrollFixture(80)
 	model.width, model.height = 100, 24

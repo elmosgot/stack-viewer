@@ -13,10 +13,17 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			model.draggingSplit = false
 			return model, nil
 		}
+		if model.draggingSourcesSplit {
+			model.draggingSourcesSplit = false
+			return model, nil
+		}
 		return model, nil
 	case tea.MouseActionMotion:
 		if model.draggingSplit {
 			return model.setLeftWidth(msg.X), nil
+		}
+		if model.draggingSourcesSplit {
+			return model.setSourcesHeight(msg.Y - 1), nil
 		}
 		return model, nil
 	case tea.MouseActionPress:
@@ -24,6 +31,10 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			if absInt(msg.X-leftW) <= splitDragSlop {
 				model.draggingSplit = true
 				return model.setLeftWidth(msg.X), nil
+			}
+			if msg.X < leftW && absInt(msg.Y-model.sourcesFilesDividerY()) <= splitDragSlop {
+				model.draggingSourcesSplit = true
+				return model.setSourcesHeight(msg.Y - 1), nil
 			}
 			return model, nil
 		}

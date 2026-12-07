@@ -84,6 +84,27 @@ func TestResizeLeftGrowsAndClamps(t *testing.T) {
 	}
 }
 
+func TestSetSourcesHeightClamps(t *testing.T) {
+	model := Model{width: 100, height: 24}
+	bodyH := model.bodyHeight()
+	got := model.setSourcesHeight(2)
+	sourcesH, filesH := got.leftSplitHeights()
+	if sourcesH != minSourcesHeight || got.sourcesHeight != minSourcesHeight {
+		t.Fatalf("min sources=%d stored=%d", sourcesH, got.sourcesHeight)
+	}
+	if filesH != bodyH-minSourcesHeight {
+		t.Fatalf("files=%d want %d", filesH, bodyH-minSourcesHeight)
+	}
+	got = model.setSourcesHeight(bodyH)
+	sourcesH, filesH = got.leftSplitHeights()
+	if filesH != minFilesHeight || sourcesH != bodyH-minFilesHeight {
+		t.Fatalf("max clamp sources=%d files=%d body=%d", sourcesH, filesH, bodyH)
+	}
+	if got.sourcesHeight != sourcesH {
+		t.Fatalf("stored=%d want %d", got.sourcesHeight, sourcesH)
+	}
+}
+
 func TestClampDiffScrollHelper(t *testing.T) {
 	if got := clampScroll(50, 10, 5); got != 5 {
 		t.Fatalf("got %d want 5", got)
