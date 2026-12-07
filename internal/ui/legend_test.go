@@ -28,6 +28,13 @@ func TestLegendToggleAndEsc(t *testing.T) {
 	if !strings.Contains(view, "stack-viewer") {
 		t.Fatalf("dimmed background should keep UI text: %q", view)
 	}
+	if !strings.Contains(view, "Hotkeys") {
+		t.Fatalf("missing Hotkeys section: %q", view)
+	}
+	if !strings.Contains(view, "cycle focus") || !strings.Contains(view, "refresh") ||
+		!strings.Contains(view, "quit") {
+		t.Fatalf("missing hotkey blurbs: %q", view)
+	}
 	got, _ = m.onKey(keyMsg("i"))
 	m = got.(Model)
 	if m.legendActive {
