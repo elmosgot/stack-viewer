@@ -19,6 +19,9 @@ func TestStatusMarkLetters(t *testing.T) {
 	if statusMark(source.StatusDelete) != "D" {
 		t.Fatal("delete")
 	}
+	if statusMark(source.StatusConflict) != "U" {
+		t.Fatal("conflict")
+	}
 }
 
 func TestFileListLineKeepsStatusColorWhenFocused(t *testing.T) {
@@ -30,6 +33,7 @@ func TestFileListLineKeepsStatusColorWhenFocused(t *testing.T) {
 		{source.StatusAdd, "A", badgeGreen},
 		{source.StatusModify, "M", badgeYellow},
 		{source.StatusDelete, "D", badgeRed},
+		{source.StatusConflict, "U", badgeOrange},
 	}
 	for _, tc := range cases {
 		line := fileListLine(rowFocused, tc.mark, "path.go", statusMarkColor(tc.status), 40)

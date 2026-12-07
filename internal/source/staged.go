@@ -5,10 +5,18 @@ func listStagedFiles(repo string) ([]FileInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseNameStatus(out), nil
+	files := parseNameStatus(out)
+	unmerged, err := listUnmergedFiles(repo)
+	if err != nil {
+		return files, err
+	}
+	return mergeUnmergedInto(files, unmerged), nil
 }
 
 func loadStagedBodies(repo string, info FileInfo) (FileBodies, error) {
+	if info.Status == StatusConflict || pathHasUnmergedStages(repo, info.Path) {
+		return loadConflictBodies(repo, info)
+	}
 	bodies := FileBodies{Path: info.Path, Status: info.Status}
 	var err error
 	if info.Status != StatusAdd {
@@ -18,11 +26,16 @@ func loadStagedBodies(repo string, info FileInfo) (FileBodies, error) {
 		}
 	}
 	if info.Status != StatusDelete {
-		bodies.After, err = gitOutput(repo, "show", ":"+info.Path)
+		bodies.After, err = showIndexStage(repo, 0, info.Path)
 		if err != nil {
 			return bodies, err
 		}
 	}
 	bodies.Stub = stubFor(info.Path, bodies.Before, bodies.After)
 	return bodies, nil
+}
+
+func pathHasUnmergedStages(repo, path string) bool {
+	stages, err := UnmergedStages(repo, path)
+	return err == nil && pathUnmerged(stages)
 }

@@ -36,6 +36,8 @@ func statusFromCode(code string) Status {
 		return StatusAdd
 	case 'D':
 		return StatusDelete
+	case 'U':
+		return StatusConflict
 	default:
 		return StatusModify
 	}

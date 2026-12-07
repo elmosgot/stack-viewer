@@ -12,6 +12,8 @@ func statusMark(status source.Status) string {
 		return "A"
 	case source.StatusDelete:
 		return "D"
+	case source.StatusConflict:
+		return "U"
 	default:
 		return "M"
 	}
@@ -23,6 +25,8 @@ func statusMarkColor(status source.Status) lipgloss.Color {
 		return badgeGreen
 	case source.StatusDelete:
 		return badgeRed
+	case source.StatusConflict:
+		return badgeOrange
 	default:
 		return badgeYellow
 	}

@@ -23,10 +23,18 @@ func listWorkingFiles(repo string) ([]FileInfo, error) {
 		}
 		files = append(files, FileInfo{Path: path, Status: StatusAdd})
 	}
-	return files, nil
+
+	unmerged, err := listUnmergedFiles(repo)
+	if err != nil {
+		return files, err
+	}
+	return mergeUnmergedInto(files, unmerged), nil
 }
 
 func loadWorkingBodies(repo string, info FileInfo) (FileBodies, error) {
+	if info.Status == StatusConflict || pathHasUnmergedStages(repo, info.Path) {
+		return loadConflictBodies(repo, info)
+	}
 	bodies := FileBodies{Path: info.Path, Status: info.Status}
 	var err error
 	if info.Status != StatusAdd {

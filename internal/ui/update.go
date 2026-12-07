@@ -33,6 +33,8 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return model.onStack(msg)
 	case filesMsg:
 		return model.onFiles(msg)
+	case conflictResolveMsg:
+		return model.onConflictResolve(msg)
 	case diffMsg:
 		return model.onDiff(msg)
 	case crossPeerMsg:

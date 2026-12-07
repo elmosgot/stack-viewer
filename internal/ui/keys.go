@@ -112,6 +112,9 @@ func (model Model) onResizeKey(key string) (tea.Model, tea.Cmd, bool) {
 }
 
 func (model Model) onActionKey(key string) (tea.Model, tea.Cmd) {
+	if next, cmd, handled := model.onConflictResolveKey(key); handled {
+		return next, cmd
+	}
 	switch key {
 	case "n":
 		return model.jumpNextBlock()

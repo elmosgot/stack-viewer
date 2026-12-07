@@ -10,20 +10,44 @@ import (
 )
 
 func gitOutput(repo string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", repo}, args...)...) // #nosec G204
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(stderr.String())
+	out, _, err := gitRun(repo, args...)
+	return out, err
+}
+
+// gitOutputAllowNonZero returns stdout even when git exits non-zero (e.g. merge-file).
+func gitOutputAllowNonZero(repo string, args ...string) (string, error) {
+	out, stderr, err := gitRun(repo, args...)
+	if out != "" {
+		return out, nil
+	}
+	if err != nil {
+		msg := strings.TrimSpace(stderr)
 		if msg == "" {
 			msg = err.Error()
 		}
 		return "", fmt.Errorf("git %s: %s", strings.Join(args, " "), msg)
 	}
-	return stdout.String(), nil
+	return out, nil
+}
+
+func gitRun(repo string, args ...string) (stdout, stderr string, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", repo}, args...)...) // #nosec G204
+	var outBuf, errBuf bytes.Buffer
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &errBuf
+	runErr := cmd.Run()
+	stdout = outBuf.String()
+	stderr = errBuf.String()
+	if runErr != nil {
+		msg := strings.TrimSpace(stderr)
+		if msg == "" {
+			msg = runErr.Error()
+		}
+		return stdout, stderr, fmt.Errorf("git %s: %s", strings.Join(args, " "), msg)
+	}
+	return stdout, stderr, nil
 }
 
 func gitOK(repo string, args ...string) bool {

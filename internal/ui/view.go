@@ -114,6 +114,9 @@ func (model Model) renderFooter() string {
 	if model.loading {
 		return mutedStyle.Render(model.loadingLabel())
 	}
+	if _, ok := model.selectedConflictPath(); ok && model.status == "" {
+		return mutedStyle.Render("1 ours · 2 theirs · 3 both · then refresh")
+	}
 	if model.movesState != "" {
 		return mutedStyle.Render(model.movesState)
 	}

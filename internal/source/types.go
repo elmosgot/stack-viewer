@@ -19,9 +19,10 @@ const (
 type Status string
 
 const (
-	StatusAdd    Status = "add"
-	StatusModify Status = "modify"
-	StatusDelete Status = "delete"
+	StatusAdd      Status = "add"
+	StatusModify   Status = "modify"
+	StatusDelete   Status = "delete"
+	StatusConflict Status = "conflict"
 )
 
 // Entry is one selectable change set in the left pane.
