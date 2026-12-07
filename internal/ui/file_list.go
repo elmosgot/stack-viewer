@@ -13,6 +13,13 @@ const (
 	fileListFile
 )
 
+const (
+	filesUntrackedKey   = "group:files:untracked"
+	filesUntrackedLabel = "untracked"
+	filesTrackedScope   = "files"
+	filesUntrackedScope = "files:untracked"
+)
+
 type fileListRow struct {
 	kind       fileListKind
 	dir        string // relative label for headers
@@ -25,10 +32,50 @@ type fileListRow struct {
 }
 
 func buildFileListRows(files []source.FileInfo, expanded map[string]bool, forceOpen bool) []fileListRow {
-	order := make([]int, len(files))
-	for i := range order {
-		order[i] = i
+	tracked, untracked := partitionFileIndexes(files)
+	rows := buildPathOrderedFileRows(files, tracked, expanded, forceOpen, filesTrackedScope, 0)
+	if len(untracked) == 0 {
+		return rows
 	}
+	header := fileListRow{
+		kind: fileListDir, dir: filesUntrackedLabel, full: filesUntrackedLabel,
+		depth: 0, nodeKey: filesUntrackedKey, expandable: true,
+	}
+	rows = append(rows, header)
+	open := forceOpen || (expanded != nil && expanded[filesUntrackedKey])
+	if open {
+		rows = append(rows, buildPathOrderedFileRows(
+			files, untracked, expanded, forceOpen, filesUntrackedScope, 1,
+		)...)
+	}
+	return rows
+}
+
+func partitionFileIndexes(files []source.FileInfo) (tracked, untracked []int) {
+	tracked = make([]int, 0, len(files))
+	untracked = make([]int, 0)
+	for i, file := range files {
+		if file.Status == source.StatusUntracked {
+			untracked = append(untracked, i)
+			continue
+		}
+		tracked = append(tracked, i)
+	}
+	return tracked, untracked
+}
+
+func buildPathOrderedFileRows(
+	files []source.FileInfo,
+	indexes []int,
+	expanded map[string]bool,
+	forceOpen bool,
+	scope string,
+	depthOffset int,
+) []fileListRow {
+	if len(indexes) == 0 {
+		return nil
+	}
+	order := append([]int(nil), indexes...)
 	sort.SliceStable(order, func(i, j int) bool {
 		return lessPathFoldersFirst(files[order[i]].Path, files[order[j]].Path)
 	})
@@ -36,7 +83,7 @@ func buildFileListRows(files []source.FileInfo, expanded map[string]bool, forceO
 	for i, idx := range order {
 		paths[i] = files[idx].Path
 	}
-	return emitFilePathRows(buildPathListRows(paths), files, order, expanded, forceOpen)
+	return emitFilePathRows(buildPathListRows(paths), files, order, expanded, forceOpen, scope, depthOffset)
 }
 
 func emitFilePathRows(
@@ -45,6 +92,8 @@ func emitFilePathRows(
 	order []int,
 	expanded map[string]bool,
 	forceOpen bool,
+	scope string,
+	depthOffset int,
 ) []fileListRow {
 	rows := make([]fileListRow, 0, len(grouped))
 	for i := 0; i < len(grouped); {
@@ -52,7 +101,7 @@ func emitFilePathRows(
 		if item.kind == pathListLeaf {
 			fileIdx := order[item.pathIdx]
 			rows = append(rows, fileListRow{
-				kind: fileListFile, depth: item.depth,
+				kind: fileListFile, depth: item.depth + depthOffset,
 				fileIdx: fileIdx, file: files[fileIdx],
 			})
 			i++
@@ -66,15 +115,17 @@ func emitFilePathRows(
 		for j < len(grouped) && grouped[j].depth > item.depth {
 			j++
 		}
-		key := pathGroupKey("files", item.full)
+		key := pathGroupKey(scope, item.full)
 		header := fileListRow{
 			kind: fileListDir, dir: item.dir, full: item.full,
-			depth: item.depth, nodeKey: key, expandable: true,
+			depth: item.depth + depthOffset, nodeKey: key, expandable: true,
 		}
 		rows = append(rows, header)
 		open := forceOpen || (expanded != nil && expanded[key])
 		if open {
-			rows = append(rows, emitFilePathRows(grouped[i+1:j], files, order, expanded, forceOpen)...)
+			rows = append(rows, emitFilePathRows(
+				grouped[i+1:j], files, order, expanded, forceOpen, scope, depthOffset,
+			)...)
 		}
 		i = j
 	}
@@ -85,9 +136,19 @@ func (model Model) fileListRows() []fileListRow {
 	return buildFileListRows(model.filteredFiles(), model.expanded, model.fileFilter != "")
 }
 
+func hasTrackedFiles(files []source.FileInfo) bool {
+	for _, file := range files {
+		if file.Status != source.StatusUntracked {
+			return true
+		}
+	}
+	return false
+}
+
 // expandFilesToViewport opens collapsed folders top-down until the file list
 // fills the Files pane (or everything is expanded). Root-level files are
 // ignored when measuring fill so folders still open when many root files exist.
+// The Untracked section is never opened just to fill the viewport.
 func (model *Model) expandFilesToViewport() {
 	if model.fileFilter != "" {
 		return
@@ -115,7 +176,13 @@ func (model *Model) expandFilesToViewport() {
 
 func firstCollapsedFileFolder(rows []fileListRow, expanded map[string]bool) string {
 	for _, row := range rows {
-		if row.expandable && (expanded == nil || !expanded[row.nodeKey]) {
+		if !row.expandable {
+			continue
+		}
+		if row.nodeKey == filesUntrackedKey {
+			continue
+		}
+		if expanded == nil || !expanded[row.nodeKey] {
 			return row.nodeKey
 		}
 	}
@@ -135,6 +202,8 @@ func rowsBeforeRootFiles(rows []fileListRow) int {
 
 // expandUntilDisplayedFile opens folders top-down until a nested file row is
 // visible (depth > 0). Falls back to any file when the set is root-only.
+// Opens the Untracked section only when there are no tracked files; otherwise
+// forces it closed so stale expand state cannot satisfy "nested file" early.
 func (model *Model) expandUntilDisplayedFile() {
 	if model.fileFilter != "" {
 		return
@@ -142,9 +211,16 @@ func (model *Model) expandUntilDisplayedFile() {
 	if model.expanded == nil {
 		model.expanded = make(map[string]bool)
 	}
+	files := model.filteredFiles()
+	trackedOnly := hasTrackedFiles(files)
+	if trackedOnly {
+		model.expanded[filesUntrackedKey] = false
+	} else {
+		model.expanded[filesUntrackedKey] = true
+	}
 	for {
 		rows := model.fileListRows()
-		if hasNestedFileRow(rows) {
+		if hasNestedFileRow(rows, trackedOnly) {
 			return
 		}
 		key := firstCollapsedFileFolder(rows, model.expanded)
@@ -155,48 +231,64 @@ func (model *Model) expandUntilDisplayedFile() {
 	}
 }
 
-func hasNestedFileRow(rows []fileListRow) bool {
+func hasNestedFileRow(rows []fileListRow, trackedOnly bool) bool {
 	for _, row := range rows {
-		if row.kind == fileListFile && row.depth > 0 {
-			return true
+		if row.kind != fileListFile || row.depth <= 0 {
+			continue
 		}
+		if trackedOnly && row.file.Status == source.StatusUntracked {
+			continue
+		}
+		return true
 	}
 	return false
 }
 
 // focusFirstDisplayedFile opens the leading folders and selects the first
-// nested file in display order (folders-first). Root files are used only when
-// the set has no nested paths.
+// nested tracked file in display order (folders-first). Root files are used
+// only when the set has no nested paths. Untracked is used only when there are
+// no tracked files.
 func (model *Model) focusFirstDisplayedFile() {
+	files := model.filteredFiles()
+	trackedOnly := hasTrackedFiles(files)
 	model.expandUntilDisplayedFile()
 	model.expandFilesToViewport()
 	rows := model.fileListRows()
-	if i, ok := firstNestedFileRow(rows); ok {
+	if i, ok := firstNestedFileRow(rows, trackedOnly); ok {
 		model.fileIdx = rows[i].fileIdx
 		model.fileRowIdx = i
 		return
 	}
 	for i, row := range rows {
-		if row.kind == fileListFile {
-			model.fileIdx = row.fileIdx
-			model.fileRowIdx = i
-			return
+		if row.kind != fileListFile {
+			continue
 		}
+		if trackedOnly && row.file.Status == source.StatusUntracked {
+			continue
+		}
+		model.fileIdx = row.fileIdx
+		model.fileRowIdx = i
+		return
 	}
 	model.fileIdx = 0
 	model.fileRowIdx = firstFileListRow(rows)
 }
 
-func firstNestedFileRow(rows []fileListRow) (int, bool) {
+func firstNestedFileRow(rows []fileListRow, trackedOnly bool) (int, bool) {
 	for i, row := range rows {
-		if row.kind == fileListFile && row.depth > 0 {
-			return i, true
+		if row.kind != fileListFile || row.depth <= 0 {
+			continue
 		}
+		if trackedOnly && row.file.Status == source.StatusUntracked {
+			continue
+		}
+		return i, true
 	}
 	return -1, false
 }
 
-// fileDisplayOrder returns filtered fileIdx values in folders-first list order.
+// fileDisplayOrder returns filtered fileIdx values in folders-first list order
+// (tracked first, then untracked).
 func (model Model) fileDisplayOrder() []int {
 	files := model.filteredFiles()
 	rows := buildFileListRows(files, nil, true)

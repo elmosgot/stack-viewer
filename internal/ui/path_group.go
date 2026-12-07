@@ -113,25 +113,25 @@ func isDeeperPath(path, ancestor string) bool {
 }
 
 // baseGroupRange finds a run of adjacent dir groups sharing a common parent.
-// Returns (end, base) where groups[start:end] share base, or (start, "") if none.
+// The base is the longest common prefix of every dir in the run (lifting when a
+// later group is an ancestor of an earlier deep prefix). Returns (end, base)
+// where groups[start:end] share base, or (start, "") if none.
 func baseGroupRange(groups []dirGroup, start int) (end int, base string) {
-	if start+1 >= len(groups) {
+	if start >= len(groups) || groups[start].dir == "" {
 		return start, ""
 	}
-	a, b := groups[start].dir, groups[start+1].dir
-	if a == "" || b == "" {
-		return start, ""
-	}
-	base = commonDirPrefix(a, b)
-	if base == "" {
-		return start, ""
-	}
-	end = start + 2
+	base = groups[start].dir
+	end = start + 1
 	for end < len(groups) {
 		dir := groups[end].dir
-		if dir == "" || !hasPathPrefix(dir, base) {
+		if dir == "" {
 			break
 		}
+		shared := commonDirPrefix(base, dir)
+		if shared == "" {
+			break
+		}
+		base = shared
 		end++
 	}
 	if end-start < 2 {

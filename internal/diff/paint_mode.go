@@ -16,7 +16,7 @@ const (
 
 func paintModesForStatus(status source.Status) (left, right paintMode) {
 	switch status {
-	case source.StatusAdd:
+	case source.StatusAdd, source.StatusUntracked:
 		return paintModeDiff, paintModeAddedFile
 	case source.StatusDelete:
 		return paintModeDeletedFile, paintModeDiff
@@ -26,7 +26,7 @@ func paintModesForStatus(status source.Status) (left, right paintMode) {
 }
 
 func singleColumn(status source.Status) bool {
-	return status == source.StatusAdd || status == source.StatusDelete
+	return source.IsNewFile(status) || status == source.StatusDelete
 }
 
 func sideMode(segments []Segment, kind SegmentKind, whole, fallback paintMode) paintMode {

@@ -21,7 +21,7 @@ func listWorkingFiles(repo string) ([]FileInfo, error) {
 		if path == "" {
 			continue
 		}
-		files = append(files, FileInfo{Path: path, Status: StatusAdd})
+		files = append(files, FileInfo{Path: path, Status: StatusUntracked})
 	}
 
 	unmerged, err := listUnmergedFiles(repo)
@@ -37,7 +37,7 @@ func loadWorkingBodies(repo string, info FileInfo) (FileBodies, error) {
 	}
 	bodies := FileBodies{Path: info.Path, Status: info.Status}
 	var err error
-	if info.Status != StatusAdd {
+	if !IsNewFile(info.Status) {
 		bodies.Before, err = showBlob(repo, "HEAD", info.Path)
 		if err != nil {
 			bodies.Before = ""

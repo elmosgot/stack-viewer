@@ -1,10 +1,78 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
+
+func TestBuildFileListRowsUntrackedSectionCollapsed(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: "src/a.go", Status: source.StatusModify},
+		{Path: "new.go", Status: source.StatusUntracked},
+		{Path: "pkg/b.go", Status: source.StatusUntracked},
+	}
+	rows := buildFileListRows(files, nil, false)
+	if len(rows) != 2 {
+		t.Fatalf("want tracked folder + untracked header: %+v", rows)
+	}
+	if rows[0].kind != fileListDir || rows[0].dir != "src" {
+		t.Fatalf("tracked first=%+v", rows[0])
+	}
+	if rows[1].kind != fileListDir || rows[1].nodeKey != filesUntrackedKey || rows[1].dir != filesUntrackedLabel {
+		t.Fatalf("untracked header=%+v", rows[1])
+	}
+}
+
+func TestBuildFileListRowsUntrackedSectionExpanded(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: "src/a.go", Status: source.StatusModify},
+		{Path: "new.go", Status: source.StatusUntracked},
+		{Path: "pkg/b.go", Status: source.StatusUntracked},
+	}
+	expanded := map[string]bool{
+		pathGroupKey(filesTrackedScope, "src"): true,
+		filesUntrackedKey:                     true,
+		pathGroupKey(filesUntrackedScope, "pkg"): true,
+	}
+	rows := buildFileListRows(files, expanded, false)
+	var sawUntrackedHeader, sawNew, sawPkg bool
+	for _, row := range rows {
+		if row.nodeKey == filesUntrackedKey {
+			sawUntrackedHeader = true
+		}
+		if row.kind == fileListFile && row.file.Path == "new.go" {
+			sawNew = true
+			if row.depth < 1 {
+				t.Fatalf("untracked root file depth=%d", row.depth)
+			}
+		}
+		if row.kind == fileListFile && row.file.Path == "pkg/b.go" {
+			sawPkg = true
+			if row.depth < 2 {
+				t.Fatalf("untracked nested depth=%d", row.depth)
+			}
+		}
+	}
+	if !sawUntrackedHeader || !sawNew || !sawPkg {
+		t.Fatalf("expanded rows missing children: %+v", rows)
+	}
+	// Tracked path comes before untracked header.
+	trackedIdx, untrackedIdx := -1, -1
+	for i, row := range rows {
+		if row.kind == fileListFile && row.file.Path == "src/a.go" {
+			trackedIdx = i
+		}
+		if row.nodeKey == filesUntrackedKey {
+			untrackedIdx = i
+		}
+	}
+	if trackedIdx < 0 || untrackedIdx < 0 || trackedIdx > untrackedIdx {
+		t.Fatalf("tracked should precede untracked section: tracked=%d untracked=%d rows=%+v",
+			trackedIdx, untrackedIdx, rows)
+	}
+}
 
 func TestBuildFileListRowsGroupsByDir(t *testing.T) {
 	files := []source.FileInfo{
@@ -122,17 +190,18 @@ func TestBuildFileListRowsNestedFoldersBeforeFiles(t *testing.T) {
 			t.Fatalf("row %d fileIdx=%d want %d", i, row.fileIdx, fileIdx)
 		}
 	}
-	assertRow(0, fileListDir, mid, 0, 0)
-	assertRow(1, fileListDir, "ConfirmDialog", 1, 0)
-	assertRow(2, fileListFile, "", 2, 3)
-	assertRow(3, fileListFile, "", 2, 2)
-	assertRow(4, fileListDir, "FileList", 1, 0)
-	assertRow(5, fileListFile, "", 2, 5)
-	assertRow(6, fileListDir, "__mocks__", 1, 0)
-	assertRow(7, fileListFile, "", 2, 4)
-	assertRow(8, fileListFile, "", 1, 1) // index.ts after subfolders
-	assertRow(9, fileListDir, "assets/js", 0, 0)
-	assertRow(10, fileListFile, "", 1, 0)
+	// LCP of the run lifts to assets/js so app.js and the bulk tree share one parent.
+	assertRow(0, fileListDir, "assets/js", 0, 0)
+	assertRow(1, fileListDir, "bmi-dms-upload/src/features/bulk", 1, 0)
+	assertRow(2, fileListDir, "ConfirmDialog", 2, 0)
+	assertRow(3, fileListFile, "", 3, 3)
+	assertRow(4, fileListFile, "", 3, 2)
+	assertRow(5, fileListDir, "FileList", 2, 0)
+	assertRow(6, fileListFile, "", 3, 5)
+	assertRow(7, fileListDir, "__mocks__", 2, 0)
+	assertRow(8, fileListFile, "", 3, 4)
+	assertRow(9, fileListFile, "", 2, 1) // index.ts after subfolders
+	assertRow(10, fileListFile, "", 1, 0) // app.js under assets/js
 	if len(rows) != 11 {
 		t.Fatalf("len=%d want 11 %+v", len(rows), rows)
 	}
@@ -174,6 +243,54 @@ func TestBuildFileListRowsDirEqualsBase(t *testing.T) {
 	}
 	if rows[4].kind != fileListFile || rows[4].depth != 1 || rows[4].fileIdx != 0 {
 		t.Fatalf("file under base after folders=%+v", rows[4])
+	}
+}
+
+func TestBuildFileListRowsLiftsAncestorBase(t *testing.T) {
+	// folders-first puts deep cache/ before files in graphify-out/; the merge
+	// base must lift to graphify-out so cache is nested, not a sibling above.
+	files := []source.FileInfo{
+		{Path: "graphify-out/cache/ast/v0.8.38/a.json", Status: source.StatusUntracked},
+		{Path: "graphify-out/cache/stat-index.json", Status: source.StatusUntracked},
+		{Path: "graphify-out/.graphify_root", Status: source.StatusUntracked},
+		{Path: "ort/x.go", Status: source.StatusUntracked},
+	}
+	collapsed := buildFileListRows(files, map[string]bool{filesUntrackedKey: true}, false)
+	var topDirs []string
+	for _, row := range collapsed {
+		if row.kind == fileListDir && row.depth == 1 {
+			topDirs = append(topDirs, row.dir)
+		}
+	}
+	if len(topDirs) < 2 || topDirs[0] != "graphify-out" || topDirs[1] != "ort" {
+		t.Fatalf("collapsed top dirs=%v want [graphify-out ort] rows=%+v", topDirs, collapsed)
+	}
+	for _, dir := range topDirs {
+		if dir == "graphify-out/cache" || strings.HasPrefix(dir, "graphify-out/cache/") {
+			t.Fatalf("cache must not be top-level when parent collapsed: %v", topDirs)
+		}
+	}
+
+	expanded := map[string]bool{
+		filesUntrackedKey: true,
+		pathGroupKey(filesUntrackedScope, "graphify-out"):       true,
+		pathGroupKey(filesUntrackedScope, "graphify-out/cache"): true,
+	}
+	rows := buildFileListRows(files, expanded, false)
+	var sawCacheRel, sawRootFile bool
+	for _, row := range rows {
+		if row.kind == fileListDir && row.dir == "cache" && row.full == "graphify-out/cache" {
+			sawCacheRel = true
+		}
+		if row.kind == fileListFile && row.file.Path == "graphify-out/.graphify_root" {
+			sawRootFile = true
+		}
+		if row.kind == fileListDir && row.dir == "graphify-out/cache" {
+			t.Fatalf("cache should be relative under parent, got full label: %+v", row)
+		}
+	}
+	if !sawCacheRel || !sawRootFile {
+		t.Fatalf("expanded missing cache/ or .graphify_root: %+v", rows)
 	}
 }
 

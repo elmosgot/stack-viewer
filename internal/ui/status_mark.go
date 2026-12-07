@@ -10,6 +10,8 @@ func statusMark(status source.Status) string {
 	switch status {
 	case source.StatusAdd:
 		return "A"
+	case source.StatusUntracked:
+		return "?"
 	case source.StatusDelete:
 		return "D"
 	case source.StatusConflict:
@@ -21,7 +23,7 @@ func statusMark(status source.Status) string {
 
 func statusMarkColor(status source.Status) lipgloss.Color {
 	switch status {
-	case source.StatusAdd:
+	case source.StatusAdd, source.StatusUntracked:
 		return badgeGreen
 	case source.StatusDelete:
 		return badgeRed

@@ -143,6 +143,7 @@ func legendDiffColumn() string {
 	return lipgloss.JoinVertical(lipgloss.Left,
 		titleStyle.Render("Files"),
 		legendLine("A", badgeGreen, "added"),
+		legendLine("?", badgeGreen, "untracked"),
 		legendLine("M", badgeYellow, "modified"),
 		legendLine("D", badgeRed, "deleted"),
 		legendLine("U", badgeOrange, "unmerged conflict"),

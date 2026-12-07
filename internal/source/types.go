@@ -19,11 +19,17 @@ const (
 type Status string
 
 const (
-	StatusAdd      Status = "add"
-	StatusModify   Status = "modify"
-	StatusDelete   Status = "delete"
-	StatusConflict Status = "conflict"
+	StatusAdd       Status = "add"
+	StatusModify    Status = "modify"
+	StatusDelete    Status = "delete"
+	StatusConflict  Status = "conflict"
+	StatusUntracked Status = "untracked"
 )
+
+// IsNewFile reports whether the path has no before-side content (add or untracked).
+func IsNewFile(status Status) bool {
+	return status == StatusAdd || status == StatusUntracked
+}
 
 // Entry is one selectable change set in the left pane.
 type Entry struct {

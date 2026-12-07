@@ -49,6 +49,65 @@ func TestFocusFirstDisplayedFileIgnoresRootFile(t *testing.T) {
 	}
 }
 
+func TestFocusFirstDisplayedFileIgnoresUntracked(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: "zzz-untracked.go", Status: source.StatusUntracked},
+		{Path: "a/one.go", Status: source.StatusModify},
+		{Path: "pkg/new.go", Status: source.StatusUntracked},
+	}
+	model := Model{
+		width: 100, height: 24, focus: focusFiles, files: files,
+		expanded: map[string]bool{},
+	}
+	model.focusFirstDisplayedFile()
+	if model.selectedFile().Path != "a/one.go" {
+		t.Fatalf("selected=%q want a/one.go", model.selectedFile().Path)
+	}
+	if model.expanded[filesUntrackedKey] {
+		t.Fatal("untracked section should stay collapsed on open")
+	}
+}
+
+func TestFocusFirstDisplayedFileCollapsesStaleUntracked(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: ".branch-helper-default", Status: source.StatusUntracked},
+		{Path: "src/main.go", Status: source.StatusModify},
+		{Path: "pkg/new.go", Status: source.StatusUntracked},
+	}
+	model := Model{
+		width: 100, height: 24, focus: focusFiles, files: files,
+		expanded: map[string]bool{filesUntrackedKey: true},
+	}
+	model.focusFirstDisplayedFile()
+	if model.selectedFile().Path != "src/main.go" {
+		t.Fatalf("selected=%q want src/main.go", model.selectedFile().Path)
+	}
+	if model.expanded[filesUntrackedKey] {
+		t.Fatal("stale Untracked expand must close when tracked files exist")
+	}
+}
+
+func TestFileDisplayOrderTrackedThenUntracked(t *testing.T) {
+	model := Model{
+		files: []source.FileInfo{
+			{Path: "zzz.go", Status: source.StatusUntracked},
+			{Path: "b/x.go", Status: source.StatusModify},
+			{Path: "a/one.go", Status: source.StatusModify},
+			{Path: "a/new.go", Status: source.StatusUntracked},
+		},
+	}
+	order := model.fileDisplayOrder()
+	want := []string{"a/one.go", "b/x.go", "a/new.go", "zzz.go"}
+	if len(order) != len(want) {
+		t.Fatalf("order=%v", order)
+	}
+	for i, path := range want {
+		if model.files[order[i]].Path != path {
+			t.Fatalf("pos %d got %q want %q (order=%v)", i, model.files[order[i]].Path, path, order)
+		}
+	}
+}
+
 func TestExpandFilesToViewport(t *testing.T) {
 	files := []source.FileInfo{
 		{Path: "a/x.go", Status: source.StatusModify},

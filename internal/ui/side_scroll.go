@@ -50,7 +50,7 @@ func (model Model) maxDiffColOffset() int {
 		return leftMax
 	}
 	_, status := model.selectedFileMeta()
-	single := model.unified || status == source.StatusAdd || status == source.StatusDelete
+	single := model.unified || source.IsNewFile(status) || status == source.StatusDelete
 	codeW := diff.DisplayCodeWidth(innerW, single)
 	return diff.MaxCodeColOffset(display, codeW)
 }
@@ -120,5 +120,5 @@ func (model Model) singleColumnDiff() bool {
 		return true
 	}
 	_, status := model.selectedFileMeta()
-	return status == source.StatusAdd || status == source.StatusDelete
+	return source.IsNewFile(status) || status == source.StatusDelete
 }

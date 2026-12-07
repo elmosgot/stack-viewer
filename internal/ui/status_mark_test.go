@@ -13,6 +13,9 @@ func TestStatusMarkLetters(t *testing.T) {
 	if statusMark(source.StatusAdd) != "A" {
 		t.Fatal("add")
 	}
+	if statusMark(source.StatusUntracked) != "?" {
+		t.Fatal("untracked")
+	}
 	if statusMark(source.StatusModify) != "M" {
 		t.Fatal("modify")
 	}
@@ -31,6 +34,7 @@ func TestFileListLineKeepsStatusColorWhenFocused(t *testing.T) {
 		color  lipgloss.Color
 	}{
 		{source.StatusAdd, "A", badgeGreen},
+		{source.StatusUntracked, "?", badgeGreen},
 		{source.StatusModify, "M", badgeYellow},
 		{source.StatusDelete, "D", badgeRed},
 		{source.StatusConflict, "U", badgeOrange},

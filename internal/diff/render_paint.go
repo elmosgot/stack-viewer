@@ -14,7 +14,7 @@ func paintDisplayRow(
 ) (string, int, int) {
 	nums := advanceLineNumbers(row, oldLine, newLine)
 	switch status {
-	case source.StatusAdd:
+	case source.StatusAdd, source.StatusUntracked:
 		line := paintRightHalf(row, nums.newNum, codeW, language, status, cursor, query, current, colOffset)
 		return line, nums.nextOld, nums.nextNew
 	case source.StatusDelete:

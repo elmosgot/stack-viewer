@@ -1,6 +1,10 @@
 package ui
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/elmosgot/stack-viewer/internal/source"
+)
 
 func (model Model) onHorizNavKey(dir int) (tea.Model, tea.Cmd, bool) {
 	switch model.focus {
@@ -109,7 +113,18 @@ func revealFilePath(model *Model, path string) {
 	if model.expanded == nil {
 		model.expanded = make(map[string]bool)
 	}
-	revealPathPrefixes(model, "files", path)
+	revealPathPrefixes(model, filesTrackedScope, path)
+}
+
+func revealUntrackedFilePath(model *Model, path string) {
+	if path == "" {
+		return
+	}
+	if model.expanded == nil {
+		model.expanded = make(map[string]bool)
+	}
+	model.expanded[filesUntrackedKey] = true
+	revealPathPrefixes(model, filesUntrackedScope, path)
 }
 
 func (model *Model) revealAndFocusFile(fileIdx int) {
@@ -118,7 +133,12 @@ func (model *Model) revealAndFocusFile(fileIdx int) {
 		model.fileRowIdx = firstFileListRow(model.fileListRows())
 		return
 	}
-	revealFilePath(model, files[fileIdx].Path)
+	file := files[fileIdx]
+	if file.Status == source.StatusUntracked {
+		revealUntrackedFilePath(model, file.Path)
+	} else {
+		revealFilePath(model, file.Path)
+	}
 	rows := model.fileListRows()
 	model.fileRowIdx = syncFileRowToFileIdx(rows, fileIdx)
 }
