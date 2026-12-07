@@ -198,7 +198,7 @@ func writeUnionConflict(repo, path string, stages map[int]string) error {
 		if string(theirs) != string(ours) {
 			combined += string(theirs)
 		}
-		return os.WriteFile(outPath, []byte(combined), 0o600)
+		return os.WriteFile(outPath, []byte(combined), 0o600) // #nosec G703 -- path is a repo-relative conflict path from git
 	}
-	return os.WriteFile(outPath, []byte(out), 0o600)
+	return os.WriteFile(outPath, []byte(out), 0o600) // #nosec G703 -- path is a repo-relative conflict path from git
 }
