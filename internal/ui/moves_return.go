@@ -69,6 +69,9 @@ func (model Model) applyMoveReturn(ret moveReturn) Model {
 }
 
 func (model Model) onEscKey() (tea.Model, tea.Cmd) {
+	if model.legendActive {
+		return model.toggleLegend()
+	}
 	if len(model.moveStack) == 0 {
 		return model, nil
 	}

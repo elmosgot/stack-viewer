@@ -73,6 +73,7 @@ type Model struct {
 	commitPicker     *commitPicker
 	leftWidth        int  // preferred left column width; 0 = auto
 	draggingSplit    bool // mouse drag on left/right divider
+	legendActive     bool
 }
 
 // New creates a model for repo.

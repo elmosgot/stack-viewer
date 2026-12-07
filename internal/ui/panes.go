@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -88,7 +87,7 @@ func (model Model) renderFiles(width, height int) string {
 			if model.moves.Files[row.file.Path] {
 				moved = " ⇄"
 			}
-			label := fmt.Sprintf("%s  %s%s", status, filePathBase(row.file.Path), moved)
+			name := filePathBase(row.file.Path) + moved
 			state := rowNormal
 			if row.fileIdx == model.fileIdx {
 				if model.focus == focusFiles {
@@ -97,7 +96,9 @@ func (model Model) renderFiles(width, height int) string {
 					state = rowSelected
 				}
 			}
-			lines = append(lines, indent+listLine(state, label, budget))
+			lines = append(lines, indent+fileListLine(
+				state, status, name, statusMarkColor(row.file.Status), budget,
+			))
 		}
 	}
 	if len(lines) == 0 {

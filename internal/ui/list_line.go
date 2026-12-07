@@ -22,6 +22,39 @@ func listLine(state rowState, label string, width int) string {
 	}
 }
 
+// fileListLine paints the status letter with its own color, then the path,
+// so row selection does not wipe A/M/D coloring.
+func fileListLine(state rowState, statusMark, name string, statusColor lipgloss.Color, width int) string {
+	if width < 2 {
+		width = 2
+	}
+	bg := rowBackground(state)
+	prefix := styleBadge(" ", badgeMuted, bg)
+	mark := styleBadge(statusMark, statusColor, bg)
+	gap := styleBadge("  ", badgeMuted, bg)
+	nameBudget := width - 1 - lipgloss.Width(statusMark) - 2
+	if nameBudget < 1 {
+		nameBudget = 1
+	}
+	text := truncate(name, nameBudget)
+	pad := width - 1 - lipgloss.Width(statusMark) - 2 - lipgloss.Width(text)
+	if pad < 0 {
+		pad = 0
+	}
+	body := text
+	if pad > 0 {
+		body += spaces(pad)
+	}
+	switch state {
+	case rowFocused:
+		return prefix + mark + gap + activeStyle.Render(body)
+	case rowSelected:
+		return prefix + mark + gap + selectedStyle.Render(body)
+	default:
+		return prefix + mark + gap + body
+	}
+}
+
 func sourceListLine(state rowState, label string, badges []badge, width int) string {
 	if width < 2 {
 		width = 2

@@ -19,13 +19,13 @@ func (model Model) View() string {
 	body := lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 	header := formatAppHeader(model.repo, model.selectedSourceLabel(), model.width)
 	footer := model.renderFooter()
-	help := helpStyle.Render(
-		"↑↓ move/scroll · tab focus · →/← expand · +/- resize · b link · c commits · " +
-			"n/p block · e expand · u view · w whitespace · ]/[ file · f filter/find · " +
-			"</> find · m moved · o open large · esc back · g goto/PR · F1 local · F2 current · r refresh · q quit",
-	)
+	help := helpStyle.Render(helpLine())
 	frame := lipgloss.JoinVertical(lipgloss.Left, header, body, footer, help)
-	return padFrame(frame, model.width, model.height)
+	framed := padFrame(frame, model.width, model.height)
+	if model.legendActive {
+		return model.renderLegendOverlay(framed)
+	}
+	return framed
 }
 
 func (model Model) selectedSourceLabel() string {
@@ -79,6 +79,13 @@ func formatAppHeader(repo, selected string, width int) string {
 	}
 	parts := []string{appPart, mutedStyle.Render(truncate(repo, repoBudget)), titleStyle.Render(sel)}
 	return strings.Join(parts, gap)
+}
+
+func helpLine() string {
+	return "↑↓ move/scroll · tab focus · →/← expand · +/- resize · b link · c commits · " +
+		"n/p block · e expand · u view · w whitespace · ]/[ file · f filter/find · " +
+		"</> find · m moved · o open large · esc back · g goto/PR · F1 local · F2 current · " +
+		"i legend · r refresh · q quit"
 }
 
 func padFrame(frame string, width, height int) string {

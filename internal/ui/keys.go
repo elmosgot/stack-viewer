@@ -8,6 +8,9 @@ import (
 )
 
 func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if model.legendActive {
+		return model.onLegendKey(msg)
+	}
 	if model.findActive {
 		return model.onFindKey(msg)
 	}
@@ -25,6 +28,17 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	return model.onActionKey(key)
+}
+
+func (model Model) onLegendKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "i", keyEsc:
+		return model.toggleLegend()
+	case "q", "ctrl+c":
+		return model, tea.Quit
+	default:
+		return model, nil
+	}
 }
 
 func (model Model) applyJumpKey(jump func(Model) Model) (tea.Model, tea.Cmd) {
@@ -132,6 +146,8 @@ func (model Model) onActionKey(key string) (tea.Model, tea.Cmd) {
 	case "r":
 		model.loading = true
 		return model, loadEntriesCmd(model.repo)
+	case "i":
+		return model.toggleLegend()
 	default:
 		return model, nil
 	}
