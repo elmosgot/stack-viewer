@@ -1,44 +1,10 @@
 package ui
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	tea "github.com/charmbracelet/bubbletea"
 
-func (model Model) setGroup(group sourceGroup) (tea.Model, tea.Cmd) {
-	model.group = group
-	model.focus = focusSources
-	model.fileIdx = 0
-	model.fileScroll = 0
-	model.entryScroll = 0
-	model.diffScroll = 0
-	model.rightOffset = 0
-	model.sourceFilter = ""
-	model.fileFilter = ""
-	model.expandUnchanged = false
-	model.clearDiffFind()
-	model.clearMoveStack()
-	model.findActive = false
-	model.findInput = ""
-	entries := model.filteredEntries()
-	model.entryIdx = firstAvailable(entries)
-	model.syncAllScroll()
-	if model.entryIdx < 0 {
-		model.files = nil
-		model.diffRows = nil
-		model.changeBlockIdx = -1
-		model.status = "no sources in " + group.title()
-		return model, nil
-	}
-	entry := entries[model.entryIdx]
-	if !entry.Available {
-		model.files = nil
-		model.diffRows = nil
-		model.changeBlockIdx = -1
-		model.status = entry.Reason
-		return model, nil
-	}
-	model.loading = true
-	model.status = ""
-	return model, loadFilesCmd(model.repo, entry)
-}
+	"github.com/elmosgot/stack-viewer/internal/source"
+)
 
 func (model Model) move(delta int) (tea.Model, tea.Cmd) {
 	switch model.focus {
@@ -52,11 +18,11 @@ func (model Model) move(delta int) (tea.Model, tea.Cmd) {
 }
 
 func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
-	entries := model.filteredEntries()
-	if len(entries) == 0 {
+	rows := model.sourceRows()
+	if len(rows) == 0 {
 		return model, nil
 	}
-	next := clampIndex(model.entryIdx+delta, len(entries))
+	next := nextSelectableRow(rows, model.entryIdx, delta)
 	if next == model.entryIdx {
 		return model, nil
 	}
@@ -70,7 +36,10 @@ func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 	model.clearDiffFind()
 	model.clearMoveStack()
 	model.syncAllScroll()
-	entry := entries[next]
+	entry := rows[next].entry
+	if entry.Kind == "commits-picker" {
+		return model.openCommitPicker(entry.ID)
+	}
 	if !entry.Available {
 		model.files = nil
 		model.diffRows = nil
@@ -102,3 +71,73 @@ func (model Model) moveFile(delta int) (tea.Model, tea.Cmd) {
 	model.loading = true
 	return model.loadSelectedDiff()
 }
+
+func (model Model) toggleExpand() (tea.Model, tea.Cmd) {
+	rows := model.sourceRows()
+	if model.entryIdx < 0 || model.entryIdx >= len(rows) {
+		return model, nil
+	}
+	row := rows[model.entryIdx]
+	if !row.expandable || row.nodeKey == "" {
+		return model, nil
+	}
+	if model.expanded == nil {
+		model.expanded = make(map[string]bool)
+	}
+	model.expanded[row.nodeKey] = !model.expanded[row.nodeKey]
+	model.syncEntryScroll()
+	return model, nil
+}
+
+func (model Model) collapseOrParent() (tea.Model, tea.Cmd) {
+	rows := model.sourceRows()
+	if model.entryIdx < 0 || model.entryIdx >= len(rows) {
+		return model, nil
+	}
+	row := rows[model.entryIdx]
+	if row.expandable && model.expanded[row.nodeKey] {
+		model.expanded[row.nodeKey] = false
+		model.syncEntryScroll()
+		return model, nil
+	}
+	// move to parent indent
+	indent := row.indent
+	for i := model.entryIdx - 1; i >= 0; i-- {
+		if rows[i].indent < indent && rows[i].selectable {
+			model.entryIdx = i
+			model.syncEntryScroll()
+			return model.loadRowEntry(rows[i])
+		}
+	}
+	return model, nil
+}
+
+func (model Model) loadRowEntry(row sourceRow) (tea.Model, tea.Cmd) {
+	entry := row.entry
+	if entry.Kind == "commits-picker" {
+		return model.openCommitPicker(entry.ID)
+	}
+	if entry.Kind == "" {
+		return model, nil
+	}
+	if !entry.Available {
+		model.files = nil
+		model.diffRows = nil
+		model.changeBlockIdx = -1
+		model.status = entry.Reason
+		return model, nil
+	}
+	model.fileIdx = 0
+	model.fileScroll = 0
+	model.diffScroll = 0
+	model.rightOffset = 0
+	model.changeBlockIdx = -1
+	model.expandUnchanged = false
+	model.clearDiffFind()
+	model.clearMoveStack()
+	model.loading = true
+	return model, loadFilesCmd(model.repo, entry)
+}
+
+// ensure source import used when KindCommits referenced elsewhere
+var _ = source.KindWorking

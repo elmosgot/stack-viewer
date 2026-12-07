@@ -7,13 +7,21 @@ import (
 
 func findListFixture() Model {
 	return Model{
-		width: 100, height: 24, focus: focusSources, group: groupLocal,
-		entries: []source.Entry{
-			{Kind: source.KindWorking, Label: "Working tree", Available: true},
-			{Kind: source.KindStash, Label: "stash@{0}", Available: true},
-			{Kind: source.KindStaged, Label: "Staged", Available: true},
+		width: 100, height: 24, focus: focusSources,
+		stack: source.Stack{
+			Root: "main",
+			Local: []source.Entry{
+				{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+				{Kind: source.KindStash, ID: "stash@{0}", Label: "stash@{0}", Available: true},
+				{Kind: source.KindStaged, ID: "staged", Label: "Staged", Available: true},
+			},
 		},
-		entryIdx: 0,
+		expanded: map[string]bool{
+			localGroupKey:    true,
+			branchesGroupKey: true,
+		},
+		commitSelections: map[string]source.Entry{},
+		entryIdx:         1, // Working tree after local\ header
 		files: []source.FileInfo{
 			{Path: "main.go", Status: source.StatusModify},
 			{Path: "hooks.ts", Status: source.StatusModify},

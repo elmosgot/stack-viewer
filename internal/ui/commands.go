@@ -9,8 +9,8 @@ import (
 
 func loadEntriesCmd(repo string) tea.Cmd {
 	return func() tea.Msg {
-		entries, err := source.ListEntries(repo)
-		return entriesMsg{entries: entries, err: err}
+		stack, err := source.BuildStack(repo)
+		return stackMsg{stack: stack, err: err}
 	}
 }
 
@@ -52,16 +52,12 @@ func (model Model) loadSelectedDiff() (Model, tea.Cmd) {
 }
 
 func (model Model) loadSelectedDiffForced(force bool) (Model, tea.Cmd) {
-	entries := model.filteredEntries()
+	entry := model.selectedEntry()
 	files := model.filteredFiles()
-	if model.entryIdx < 0 || model.entryIdx >= len(entries) {
+	if entry.ID == "" || !entry.Available {
 		return model, nil
 	}
 	if model.fileIdx < 0 || model.fileIdx >= len(files) {
-		return model, nil
-	}
-	entry := entries[model.entryIdx]
-	if !entry.Available {
 		return model, nil
 	}
 	model.forceOpen = force

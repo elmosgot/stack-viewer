@@ -45,10 +45,10 @@ func movesFixture() Model {
 	})
 	return Model{
 		width: 100, height: 16, focus: focusDiff, repo: "/tmp",
-		entries: []source.Entry{
-			{Kind: source.KindWorking, Label: "Working tree", Available: true},
-		},
-		entryIdx: 0,
+		stack: source.Stack{Local: []source.Entry{
+			{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+		}},
+		entryIdx: 1,
 		files: []source.FileInfo{
 			{Path: "a.go", Status: source.StatusModify},
 			{Path: "b.go", Status: source.StatusModify},

@@ -59,10 +59,10 @@ func TestExpandClearsOnFileSwitch(t *testing.T) {
 		{Path: "a.go", Status: source.StatusModify},
 		{Path: "b.go", Status: source.StatusModify},
 	}
-	model.entries = []source.Entry{{
-		Kind: source.KindWorking, Label: "Working tree", Available: true,
-	}}
-	model.entryIdx = 0
+	model.stack = source.Stack{Local: []source.Entry{{
+		Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true,
+	}}}
+	model.entryIdx = 1
 	got, _ := model.moveFile(1)
 	m := got.(Model)
 	if m.expandUnchanged {

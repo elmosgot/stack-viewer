@@ -16,27 +16,39 @@ func (model Model) renderLeft(width, height int) string {
 }
 
 func (model Model) renderSources(width, height int) string {
+	if model.commitPicker != nil {
+		return model.renderCommitPicker(width, height)
+	}
+	if !model.stackLoaded {
+		msg := model.loadingLabel()
+		style := mutedStyle
+		if model.errMsg != "" {
+			msg = model.errMsg
+			style = errStyle
+		}
+		return wrapPane("Sources", []string{style.Render(msg)}, width, height, model.focus == focusSources)
+	}
 	visibleRows := paneListRows(height)
 	innerW := paneInnerWidth(width)
-	entries := model.filteredEntries()
-	window := windowSlice(entries, model.entryScroll, visibleRows)
+	rows := model.sourceRows()
+	window := windowSlice(rows, model.entryScroll, visibleRows)
 	lines := make([]string, 0, len(window))
-	for i, entry := range window {
+	for i, row := range window {
 		absIdx := model.entryScroll + i
-		label := entry.Label
-		if !entry.Available {
+		label := strings.Repeat("  ", row.indent) + row.label
+		if row.selectable && !row.entry.Available && row.entry.Reason != "" {
 			label += " · unavailable"
 		}
 		state := rowNormal
-		if absIdx == model.entryIdx {
+		if absIdx == model.entryIdx && row.selectable {
 			if model.focus == focusSources {
 				state = rowFocused
 			} else {
 				state = rowSelected
 			}
 		}
-		line := listLine(state, label, innerW)
-		if !entry.Available && state == rowNormal {
+		line := sourceListLine(state, label, row.badges, innerW)
+		if !row.selectable || (!row.entry.Available && state == rowNormal) {
 			line = mutedStyle.Render(line)
 		}
 		lines = append(lines, line)
@@ -48,8 +60,7 @@ func (model Model) renderSources(width, height int) string {
 		}
 		lines = []string{mutedStyle.Render(msg)}
 	}
-	title := "Sources · " + model.group.title()
-	return wrapPane(title, lines, width, height, model.focus == focusSources)
+	return wrapPane("Sources", lines, width, height, model.focus == focusSources)
 }
 
 func (model Model) renderFiles(width, height int) string {
@@ -62,10 +73,15 @@ func (model Model) renderFiles(width, height int) string {
 	window := windowSlice(rows, model.fileScroll, visibleRows)
 	lines := make([]string, 0, len(window))
 	for _, row := range window {
+		indent := strings.Repeat("  ", row.depth)
+		budget := innerW - len(indent)
+		if budget < 4 {
+			budget = 4
+		}
 		switch row.kind {
 		case fileListDir:
-			label := shortenPath(row.dir+"/", innerW-1)
-			lines = append(lines, "  "+mutedStyle.Render(listLine(rowNormal, label, innerW)))
+			label := shortenPath(row.dir+"/", budget-1)
+			lines = append(lines, mutedStyle.Render(indent+listLine(rowNormal, label, budget)))
 		default:
 			status := statusMark(row.file.Status)
 			moved := ""
@@ -73,9 +89,6 @@ func (model Model) renderFiles(width, height int) string {
 				moved = " ⇄"
 			}
 			label := fmt.Sprintf("%s  %s%s", status, filePathBase(row.file.Path), moved)
-			if dir, _ := splitFilePath(row.file.Path); dir != "" {
-				label = "  " + label
-			}
 			state := rowNormal
 			if row.fileIdx == model.fileIdx {
 				if model.focus == focusFiles {
@@ -84,7 +97,7 @@ func (model Model) renderFiles(width, height int) string {
 					state = rowSelected
 				}
 			}
-			lines = append(lines, "  "+listLine(state, label, innerW))
+			lines = append(lines, indent+listLine(state, label, budget))
 		}
 	}
 	if len(lines) == 0 {
@@ -92,7 +105,7 @@ func (model Model) renderFiles(width, height int) string {
 		if model.fileFilter != "" {
 			msg = "(no matches)"
 		}
-		lines = []string{"  " + mutedStyle.Render(msg)}
+		lines = []string{mutedStyle.Render(msg)}
 	}
 	return wrapPane("Files", lines, width, height, model.focus == focusFiles)
 }

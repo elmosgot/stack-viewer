@@ -7,11 +7,11 @@ import (
 )
 
 func (model Model) afterSourceFilterChange() (tea.Model, tea.Cmd) {
-	entries := model.filteredEntries()
 	prev := model.selectedEntry()
-	model.entryIdx = indexOfEntry(entries, prev)
+	rows := model.sourceRows()
+	model.entryIdx = indexOfSourceRow(rows, prev)
 	if model.entryIdx < 0 {
-		model.entryIdx = firstAvailable(entries)
+		model.entryIdx = firstSelectableRow(rows)
 	}
 	model.syncEntryScroll()
 	if model.entryIdx < 0 {
@@ -22,25 +22,11 @@ func (model Model) afterSourceFilterChange() (tea.Model, tea.Cmd) {
 		model.status = "no matches"
 		return model, nil
 	}
-	entry := entries[model.entryIdx]
+	entry := rows[model.entryIdx].entry
 	if prev.Label == entry.Label && prev.Kind == entry.Kind && len(model.files) > 0 {
 		return model, nil
 	}
-	model.fileIdx = 0
-	model.fileScroll = 0
-	model.diffScroll = 0
-	model.rightOffset = 0
-	model.clearDiffFind()
-	if !entry.Available {
-		model.files = nil
-		model.diffRows = nil
-		model.changeBlockIdx = -1
-		model.status = entry.Reason
-		return model, nil
-	}
-	model.loading = true
-	model.status = ""
-	return model, loadFilesCmd(model.repo, entry)
+	return model.loadRowEntry(rows[model.entryIdx])
 }
 
 func (model Model) afterFileFilterChange() (tea.Model, tea.Cmd) {
@@ -71,11 +57,11 @@ func (model Model) afterFileFilterChange() (tea.Model, tea.Cmd) {
 }
 
 func (model Model) selectedEntry() source.Entry {
-	entries := model.filteredEntries()
-	if model.entryIdx < 0 || model.entryIdx >= len(entries) {
+	rows := model.sourceRows()
+	if model.entryIdx < 0 || model.entryIdx >= len(rows) {
 		return source.Entry{}
 	}
-	return entries[model.entryIdx]
+	return rows[model.entryIdx].entry
 }
 
 func (model Model) selectedFile() source.FileInfo {
@@ -84,6 +70,29 @@ func (model Model) selectedFile() source.FileInfo {
 		return source.FileInfo{}
 	}
 	return files[model.fileIdx]
+}
+
+func indexOfSourceRow(rows []sourceRow, target source.Entry) int {
+	if target.Label == "" && target.Kind == "" {
+		return -1
+	}
+	for i, row := range rows {
+		if !row.selectable {
+			continue
+		}
+		if row.entry.Label == target.Label && row.entry.Kind == target.Kind && row.entry.ID == target.ID {
+			return i
+		}
+	}
+	// PR rows rebuild their display label from head; match by kind+id.
+	if target.Kind != "" && target.ID != "" {
+		for i, row := range rows {
+			if row.selectable && row.entry.Kind == target.Kind && row.entry.ID == target.ID {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 func indexOfEntry(entries []source.Entry, target source.Entry) int {

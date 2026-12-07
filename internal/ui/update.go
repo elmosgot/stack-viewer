@@ -4,11 +4,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/elmosgot/stack-viewer/internal/moves"
+	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
 // Init starts loading sources.
 func (model Model) Init() tea.Cmd {
-	return loadEntriesCmd(model.repo)
+	return tea.Batch(loadEntriesCmd(model.repo), loadingTickCmd())
 }
 
 // Update handles Bubble Tea messages.
@@ -20,8 +21,13 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		model.syncAllScroll()
 		model = model.scrollDiff(0)
 		return model, nil
-	case entriesMsg:
-		return model.onEntries(msg)
+	case loadingTickMsg:
+		if model.loading {
+			model.loadingFrame = (model.loadingFrame + 1) % 4
+		}
+		return model, loadingTickCmd()
+	case stackMsg:
+		return model.onStack(msg)
 	case filesMsg:
 		return model.onFiles(msg)
 	case diffMsg:
@@ -34,6 +40,8 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return model.onMoves(msg)
 	case gotoPRMsg:
 		return model.onGotoPR(msg)
+	case commitListMsg:
+		return model.onCommitList(msg)
 	case tea.MouseMsg:
 		return model.onMouse(msg)
 	case tea.KeyMsg:
@@ -42,15 +50,22 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return model, nil
 }
 
-func (model Model) onEntries(msg entriesMsg) (tea.Model, tea.Cmd) {
+func (model Model) onStack(msg stackMsg) (tea.Model, tea.Cmd) {
 	model.loading = false
 	if msg.err != nil {
 		model.errMsg = msg.err.Error()
 		return model, nil
 	}
-	model.entries = msg.entries
-	entries := model.filteredEntries()
-	model.entryIdx = firstAvailable(entries)
+	model.stack = msg.stack
+	model.stackLoaded = true
+	if model.expanded == nil {
+		model.expanded = make(map[string]bool)
+	}
+	if model.commitSelections == nil {
+		model.commitSelections = make(map[string]source.Entry)
+	}
+	rows := model.sourceRows()
+	model.entryIdx = firstSelectableRow(rows)
 	model.entryScroll = 0
 	model.fileScroll = 0
 	model.diffScroll = 0
@@ -59,13 +74,13 @@ func (model Model) onEntries(msg entriesMsg) (tea.Model, tea.Cmd) {
 	model.errMsg = ""
 	model.syncAllScroll()
 	if model.entryIdx < 0 {
-		model.status = "no sources in " + model.group.title()
+		model.status = "no sources"
 		model.files = nil
 		model.diffRows = nil
 		model.changeBlockIdx = -1
 		return model, nil
 	}
-	entry := entries[model.entryIdx]
+	entry := rows[model.entryIdx].entry
 	if !entry.Available {
 		model.files = nil
 		model.diffRows = nil

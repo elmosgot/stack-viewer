@@ -4,6 +4,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/elmosgot/stack-viewer/internal/diff"
+	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
 func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -13,9 +14,17 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if model.gotoActive {
 		return model.onGotoKey(msg)
 	}
+	if model.commitPicker != nil {
+		return model.onCommitPickerKey(msg)
+	}
 	key := msg.String()
-	if group, ok := groupFromKey(key); ok {
-		return model.setGroup(group)
+	if jump, ok := jumpFromKey(key); ok {
+		model = jump(model)
+		rows := model.sourceRows()
+		if model.entryIdx < 0 || model.entryIdx >= len(rows) {
+			return model, nil
+		}
+		return model.loadRowEntry(rows[model.entryIdx])
 	}
 	switch key {
 	case "esc":
@@ -29,6 +38,16 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.move(-1)
 	case "down", "j":
 		return model.move(1)
+	case "right", "l":
+		if model.focus == focusSources {
+			return model.toggleExpand()
+		}
+		return model, nil
+	case "left", "h":
+		if model.focus == focusSources {
+			return model.collapseOrParent()
+		}
+		return model, nil
 	case "alt+up":
 		return model.onSideScrollKey(-1, false)
 	case "alt+down":
@@ -39,6 +58,15 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.onSideScrollKey(1, true)
 	case "=":
 		return model.onRealignKey()
+	case "+", "-":
+		if model.focus == focusSources || model.focus == focusFiles {
+			delta := leftResizeStep
+			if key == "-" {
+				delta = -leftResizeStep
+			}
+			return model.resizeLeft(delta), nil
+		}
+		return model, nil
 	case "n":
 		return model.jumpNextBlock()
 	case "p":
@@ -55,6 +83,10 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.openFind()
 	case "g":
 		return model.openGoto()
+	case "c":
+		return model.onCommitsKey()
+	case "b":
+		return model.jumpLinked()
 	case "m":
 		return model.jumpMoved()
 	case "o":
@@ -70,6 +102,25 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model, loadEntriesCmd(model.repo)
 	}
 	return model, nil
+}
+
+func (model Model) onCommitsKey() (tea.Model, tea.Cmd) {
+	if model.focus != focusSources {
+		return model, nil
+	}
+	rows := model.sourceRows()
+	if model.entryIdx < 0 || model.entryIdx >= len(rows) {
+		return model, nil
+	}
+	row := rows[model.entryIdx]
+	branch := row.nodeKey
+	if branch == "" && row.entry.Kind == source.KindBranch {
+		branch = row.entry.ID
+	}
+	if branch == "" {
+		return model, nil
+	}
+	return model.openCommitPicker(branch)
 }
 
 func (model Model) onForceOpenKey() (tea.Model, tea.Cmd) {

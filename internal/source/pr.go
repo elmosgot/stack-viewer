@@ -12,11 +12,14 @@ import (
 
 const prLabel = "Pull requests"
 
+const prListJSONFields = "number,title,headRefName,baseRefName,isDraft,reviewDecision,mergeable,statusCheckRollup"
+
 type prRow struct {
 	Number      int    `json:"number"`
 	Title       string `json:"title"`
 	HeadRefName string `json:"headRefName"`
 	BaseRefName string `json:"baseRefName"`
+	prStatusFields
 }
 
 func ghAvailable() bool {
@@ -52,7 +55,7 @@ func fetchPRRows(repo string) ([]prRow, error) {
 	defer cancel()
 	cmd := exec.CommandContext(
 		ctx, "gh", "pr", "list",
-		"--json", "number,title,headRefName,baseRefName", "--limit", "30",
+		"--json", prListJSONFields, "--limit", "30",
 	)
 	cmd.Dir = repo
 	var stdout, stderr bytes.Buffer
@@ -75,9 +78,11 @@ func fetchPRRows(repo string) ([]prRow, error) {
 func prEntriesFromRows(rows []prRow) []Entry {
 	entries := make([]Entry, 0, len(rows))
 	for _, row := range rows {
+		info := prInfoFromRow(row)
 		entries = append(entries, Entry{
 			Kind: KindPR, ID: fmt.Sprintf("%d", row.Number),
-			Label: fmt.Sprintf("#%d %s", row.Number, row.Title), Available: true,
+			Label:     fmt.Sprintf("#%d %s", row.Number, row.Title),
+			Available: true, PR: info,
 		})
 	}
 	return entries

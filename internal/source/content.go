@@ -17,9 +17,11 @@ func LoadBodies(repo string, entry Entry, info FileInfo) (FileBodies, error) {
 	case KindWorktree:
 		return loadWorktreeBodies(repo, entry.ID, info)
 	case KindBranch:
-		return loadBranchBodies(repo, entry.ID, info)
+		return loadBranchBodies(repo, entry.ID, entry.Base, info)
 	case KindPR:
 		return loadPRBodies(repo, entry.ID, info)
+	case KindCommits:
+		return loadCommitBodies(repo, entry.ID, info)
 	default:
 		return FileBodies{}, fmt.Errorf("unknown source kind %q", entry.Kind)
 	}

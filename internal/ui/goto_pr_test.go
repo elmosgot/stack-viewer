@@ -8,9 +8,8 @@ import (
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
-func TestOpenGotoUsesPRModeInPRGroup(t *testing.T) {
+func TestOpenGotoUsesPRModeOnSources(t *testing.T) {
 	model := New("/tmp")
-	model.group = groupPR
 	model.focus = focusSources
 	next, _ := model.openGoto()
 	got := next.(Model)
@@ -19,9 +18,8 @@ func TestOpenGotoUsesPRModeInPRGroup(t *testing.T) {
 	}
 }
 
-func TestOpenGotoKeepsLineModeOnDiffInPRGroup(t *testing.T) {
+func TestOpenGotoKeepsLineModeOnDiff(t *testing.T) {
 	model := New("/tmp")
-	model.group = groupPR
 	model.focus = focusDiff
 	next, _ := model.openGoto()
 	got := next.(Model)
@@ -32,9 +30,8 @@ func TestOpenGotoKeepsLineModeOnDiffInPRGroup(t *testing.T) {
 
 func TestSubmitGotoPRSelectsExisting(t *testing.T) {
 	model := New("/tmp")
-	model.group = groupPR
 	model.focus = focusSources
-	model.entries = []source.Entry{
+	model.extraPRs = []source.Entry{
 		{Kind: source.KindPR, ID: "812", Label: "#812 SharePoint", Available: true},
 		{Kind: source.KindPR, ID: "900", Label: "#900 Other", Available: true},
 	}
@@ -43,8 +40,11 @@ func TestSubmitGotoPRSelectsExisting(t *testing.T) {
 	model.gotoInput = "812"
 	next, cmd := model.submitGoto()
 	got := next.(Model)
-	if got.entryIdx != 0 {
-		t.Fatalf("entryIdx=%d", got.entryIdx)
+	if !got.expanded[prsGroupKey] {
+		t.Fatal("goto PR should expand PRs group")
+	}
+	if got.selectedEntry().ID != "812" {
+		t.Fatalf("entry=%+v", got.selectedEntry())
 	}
 	if !got.loading || cmd == nil {
 		t.Fatal("expected load")
@@ -65,24 +65,19 @@ func TestSubmitGotoPRInvalid(t *testing.T) {
 
 func TestOnGotoPRUpsertsAndSelects(t *testing.T) {
 	model := New("/tmp")
-	model.group = groupPR
-	model.entries = []source.Entry{
-		{Kind: source.KindPR, Label: "Pull requests (none)", Available: false, Reason: "no open PRs"},
-	}
 	entry := source.Entry{Kind: source.KindPR, ID: "812", Label: "#812 SharePoint", Available: true}
 	next, cmd := model.onGotoPR(gotoPRMsg{entry: entry})
 	got := next.(Model)
-	if len(got.filteredEntries()) != 1 || got.filteredEntries()[0].ID != "812" {
-		t.Fatalf("entries=%v", got.filteredEntries())
+	if len(got.extraPRs) != 1 || got.extraPRs[0].ID != "812" {
+		t.Fatalf("extraPRs=%v", got.extraPRs)
 	}
-	if got.entryIdx != 0 || cmd == nil {
+	if got.selectedEntry().ID != "812" || cmd == nil {
 		t.Fatal("expected select+load")
 	}
 }
 
 func TestGotoPRPromptDigits(t *testing.T) {
 	model := New("/tmp")
-	model.group = groupPR
 	model.focus = focusSources
 	next, _ := model.openGoto()
 	got := next.(Model)

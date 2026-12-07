@@ -1,0 +1,353 @@
+package ui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/elmosgot/stack-viewer/internal/source"
+)
+
+func defaultSectionExpanded() map[string]bool {
+	return map[string]bool{
+		localGroupKey:    true,
+		branchesGroupKey: true,
+	}
+}
+
+func TestSourceRowsFlattenAndExpand(t *testing.T) {
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Local: []source.Entry{
+				{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+			},
+			Nodes: []*source.StackNode{{
+				Branch: "feature-a", Parent: "main",
+				Children: []*source.StackNode{{Branch: "feature-b", Parent: "feature-a"}},
+			}},
+		},
+		expanded:         defaultSectionExpanded(),
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	if !hasLabel(rows, "feature-a") || !hasLabel(rows, "feature-b") {
+		t.Fatalf("rows=%v", labels(rows))
+	}
+	model.expanded["feature-a"] = true
+	rows = model.sourceRows()
+	if !hasLabel(rows, "vs parent") || !hasLabel(rows, "commits…") {
+		t.Fatalf("expanded rows=%v", labels(rows))
+	}
+}
+
+func TestSourceFilterKeepsAncestors(t *testing.T) {
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Nodes: []*source.StackNode{{
+				Branch: "feature-a", Parent: "main",
+				Children: []*source.StackNode{{Branch: "feature-b", Parent: "feature-a"}},
+			}},
+		},
+		expanded:         map[string]bool{},
+		commitSelections: map[string]source.Entry{},
+		sourceFilter:     "feature-b",
+	}
+	rows := model.sourceRows()
+	if !hasLabel(rows, "feature-a") || !hasLabel(rows, "feature-b") {
+		t.Fatalf("rows=%v", labels(rows))
+	}
+	if !hasLabel(rows, branchesGroupLabel) {
+		t.Fatalf("filter should keep branches section: %v", labels(rows))
+	}
+}
+
+func TestNextSelectableSkipsHeaders(t *testing.T) {
+	model := findListFixture()
+	rows := model.sourceRows()
+	start := firstSelectableRow(rows)
+	next := nextSelectableRow(rows, start, 1)
+	if next <= start {
+		t.Fatalf("start=%d next=%d", start, next)
+	}
+	if !rows[next].selectable {
+		t.Fatal("landed on header")
+	}
+}
+
+func TestSourceRowsTopSections(t *testing.T) {
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Local: []source.Entry{
+				{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+			},
+			Nodes: []*source.StackNode{
+				{Branch: "acceptance", Parent: "main"},
+				{
+					Branch: "feature/demo", Parent: "main", WorktreePath: "/tmp/wt-demo",
+				},
+				{
+					Branch: "orphan-wt", Parent: "main", WorktreePath: "/tmp/orphan", OrphanWT: true,
+				},
+				{
+					Branch: "PR #7", Parent: "main", OrphanPR: true,
+					PR: &source.PRInfo{Number: 7, Title: "Thing", Head: "x", Base: "main"},
+				},
+			},
+			Remotes: []source.RemoteGroup{{
+				Name: "origin", Base: "origin/main",
+				Refs: []source.RemoteRef{
+					{Remote: "origin", Name: "main", Ref: "origin/main"},
+					{Remote: "origin", Name: "feature/remote-demo", Ref: "origin/feature/remote-demo"},
+				},
+			}},
+		},
+		expanded:         defaultSectionExpanded(),
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	for _, label := range []string{localGroupLabel, branchesGroupLabel, "origin", worktreesGroupLabel, prsGroupLabel} {
+		if !hasLabel(rows, label) {
+			t.Fatalf("missing section %q in %v", label, labels(rows))
+		}
+		hdr := rowByLabel(rows, label)
+		if !hdr.selectable || !hdr.expandable || hdr.indent != 0 {
+			t.Fatalf("section %q not selectable/expandable: %+v", label, hdr)
+		}
+	}
+	if !hasLabel(rows, "Working tree") || !hasLabel(rows, "acceptance") {
+		t.Fatalf("expanded local/branches missing children: %v", labels(rows))
+	}
+	if hasLabel(rows, "demo") {
+		t.Fatalf("feature/ should be collapsed by default: %v", labels(rows))
+	}
+	if hasLabel(rows, "orphan-wt") || hasLabel(rows, "#7 x") || hasLabel(rows, "remote-demo") {
+		t.Fatalf("collapsed sections leaked children: %v", labels(rows))
+	}
+	if hasLabel(rows, "orphan-wt") {
+		t.Fatal("orphan worktree must not appear under branches")
+	}
+
+	model.expanded[prefixGroupKey("branches", prefixFeature)] = true
+	model.expanded[worktreesGroupKey] = true
+	model.expanded[prsGroupKey] = true
+	model.expanded[remoteGroupKey("origin")] = true
+	model.expanded[prefixGroupKey("remote:origin", prefixFeature)] = true
+	rows = model.sourceRows()
+	if !hasLabel(rows, "demo") {
+		t.Fatalf("expanded feature/ missing: %v", labels(rows))
+	}
+	if !hasLabel(rows, "orphan-wt") || !hasLabel(rows, "feature/demo") {
+		t.Fatalf("worktrees children: %v", labels(rows))
+	}
+	if !hasLabel(rows, "#7 x") {
+		t.Fatalf("PR children: %v", labels(rows))
+	}
+	if !hasLabel(rows, "main") || !hasLabel(rows, "feature/") || !hasLabel(rows, "remote-demo") {
+		t.Fatalf("origin children: %v", labels(rows))
+	}
+	originIdx := indexOfLabel(rows, "origin")
+	branchesIdx := indexOfLabel(rows, branchesGroupLabel)
+	worktreesIdx := indexOfLabel(rows, worktreesGroupLabel)
+	if !(branchesIdx < originIdx && originIdx < worktreesIdx) {
+		t.Fatalf("section order branches=%d origin=%d worktrees=%d", branchesIdx, originIdx, worktreesIdx)
+	}
+}
+
+func TestSourceRowsPrefixGroups(t *testing.T) {
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Nodes: []*source.StackNode{
+				{Branch: "acceptance", Parent: "main"},
+				{
+					Branch: "feature/BADM-3058-base", Parent: "main",
+					Children: []*source.StackNode{{
+						Branch: "feature/BADM-4031-child", Parent: "feature/BADM-3058-base",
+					}},
+				},
+				{Branch: "zooid/abc/s1", Parent: "main"},
+			},
+		},
+		expanded:         defaultSectionExpanded(),
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	if !hasLabel(rows, "acceptance") {
+		t.Fatalf("ungrouped missing: %v", labels(rows))
+	}
+	if !hasLabel(rows, "feature/") || !hasLabel(rows, "zooid/") {
+		t.Fatalf("prefix headers missing: %v", labels(rows))
+	}
+	featHdr := rowByLabel(rows, "feature/")
+	zooidHdr := rowByLabel(rows, "zooid/")
+	if !featHdr.selectable || !featHdr.expandable || featHdr.nodeKey != prefixGroupKey("branches", prefixFeature) {
+		t.Fatalf("feature/ header=%+v", featHdr)
+	}
+	if hasLabel(rows, "BADM-3058-base") || hasLabel(rows, "abc/s1") {
+		t.Fatalf("prefix groups should be collapsed: %v", labels(rows))
+	}
+
+	model.expanded[prefixGroupKey("branches", prefixFeature)] = true
+	model.expanded[prefixGroupKey("branches", prefixZooid)] = true
+	rows = model.sourceRows()
+	if !hasLabel(rows, "BADM-3058-base") || !hasLabel(rows, "BADM-4031-child") {
+		t.Fatalf("stripped feature labels missing: %v", labels(rows))
+	}
+	if !hasLabel(rows, "abc/s1") {
+		t.Fatalf("stripped zooid label missing: %v", labels(rows))
+	}
+	if hasLabel(rows, "feature/BADM-3058-base") || hasLabel(rows, "zooid/abc/s1") {
+		t.Fatalf("full prefixed labels should be stripped: %v", labels(rows))
+	}
+
+	acc := rowByLabel(rows, "acceptance")
+	featHdr = rowByLabel(rows, "feature/")
+	feat := rowByLabel(rows, "BADM-3058-base")
+	child := rowByLabel(rows, "BADM-4031-child")
+	zooidHdr = rowByLabel(rows, "zooid/")
+	if acc.indent != 1 || featHdr.indent != 1 || zooidHdr.indent != 1 {
+		t.Fatalf("header/ungrouped indents: acc=%d featHdr=%d zooidHdr=%d", acc.indent, featHdr.indent, zooidHdr.indent)
+	}
+	if feat.indent != 2 || child.indent != 3 {
+		t.Fatalf("grouped nest indents: feat=%d child=%d", feat.indent, child.indent)
+	}
+	if feat.nodeKey != "feature/BADM-3058-base" || child.nodeKey != "feature/BADM-4031-child" {
+		t.Fatalf("nodeKeys=%q %q", feat.nodeKey, child.nodeKey)
+	}
+	if indexOfLabel(rows, "acceptance") > indexOfLabel(rows, "feature/") {
+		t.Fatal("ungrouped should precede feature/ group")
+	}
+	if indexOfLabel(rows, "feature/") > indexOfLabel(rows, "zooid/") {
+		t.Fatal("feature/ should precede zooid/")
+	}
+}
+
+func TestPRGroupCollapsedByDefault(t *testing.T) {
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Nodes: []*source.StackNode{{
+				Branch: "PR #12", Parent: "main", OrphanPR: true,
+				PR: &source.PRInfo{Number: 12, Title: "Add thing", Head: "x", Base: "main"},
+			}},
+		},
+		extraPRs: []source.Entry{
+			{Kind: source.KindPR, ID: "99", Label: "#99 Extra", Available: true},
+		},
+		expanded:         defaultSectionExpanded(),
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	if !hasLabel(rows, prsGroupLabel) {
+		t.Fatalf("missing PRs header: %v", labels(rows))
+	}
+	if hasLabel(rows, "#12 x") || hasLabel(rows, "#99 Extra") {
+		t.Fatalf("PRs should be collapsed: %v", labels(rows))
+	}
+	hdr := rowByLabel(rows, prsGroupLabel)
+	if !hdr.expandable || hdr.nodeKey != prsGroupKey || hdr.indent != 0 {
+		t.Fatalf("header=%+v", hdr)
+	}
+	if hasLabel(rows, "PR #12") {
+		t.Fatal("orphan PR must not appear in branch list")
+	}
+
+	model.expanded[prsGroupKey] = true
+	rows = model.sourceRows()
+	if !hasLabel(rows, "#12 x") || !hasLabel(rows, "#99 Extra") {
+		t.Fatalf("expanded PRs missing: %v", labels(rows))
+	}
+}
+
+func TestPRGroupShowsChildrenWhenFiltering(t *testing.T) {
+	model := Model{
+		stack: source.Stack{Root: "main"},
+		extraPRs: []source.Entry{
+			{Kind: source.KindPR, ID: "99", Label: "#99 Extra", Available: true},
+		},
+		expanded:         map[string]bool{},
+		commitSelections: map[string]source.Entry{},
+		sourceFilter:     "Extra",
+	}
+	rows := model.sourceRows()
+	if !hasLabel(rows, prsGroupLabel) || !hasLabel(rows, "#99 Extra") {
+		t.Fatalf("filter should reveal PR: %v", labels(rows))
+	}
+}
+
+func TestPRListLabelKeepsNumberAndBranchPrefix(t *testing.T) {
+	if got := prListLabel(42, "feature/zooid-123-long-suffix", "ignored title"); got != "#42 zooid-123-long-suffix" {
+		t.Fatalf("got %q", got)
+	}
+	line := sourceListLine(rowFocused, prListLabel(42, "feature/ab-9-rest-of-name", "title"), prFlags(&source.PRInfo{
+		Draft: false, Review: "approved", CI: "pass",
+	}), 22)
+	if !strings.Contains(line, "#42") {
+		t.Fatalf("PR number missing: %q", line)
+	}
+	if !strings.Contains(line, "ab-9") {
+		t.Fatalf("branch project prefix missing: %q", line)
+	}
+}
+
+func TestSectionToggleExpand(t *testing.T) {
+	model := Model{
+		width: 80, height: 24, focus: focusSources,
+		stack: source.Stack{
+			Root: "main",
+			Local: []source.Entry{
+				{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+			},
+		},
+		expanded:         defaultSectionExpanded(),
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	model.entryIdx = indexOfLabel(rows, localGroupLabel)
+	next, _ := model.toggleExpand()
+	got := next.(Model)
+	if got.expanded[localGroupKey] {
+		t.Fatal("local should collapse")
+	}
+	rows = got.sourceRows()
+	if hasLabel(rows, "Working tree") {
+		t.Fatalf("collapsed local still shows children: %v", labels(rows))
+	}
+}
+
+func labels(rows []sourceRow) []string {
+	out := make([]string, len(rows))
+	for i, r := range rows {
+		out[i] = r.label
+	}
+	return out
+}
+
+func hasLabel(rows []sourceRow, want string) bool {
+	for _, r := range rows {
+		if r.label == want {
+			return true
+		}
+	}
+	return false
+}
+
+func rowByLabel(rows []sourceRow, want string) sourceRow {
+	for _, r := range rows {
+		if r.label == want {
+			return r
+		}
+	}
+	return sourceRow{}
+}
+
+func indexOfLabel(rows []sourceRow, want string) int {
+	for i, r := range rows {
+		if r.label == want {
+			return i
+		}
+	}
+	return -1
+}

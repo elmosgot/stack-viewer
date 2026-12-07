@@ -35,7 +35,7 @@ func (model Model) openGoto() (tea.Model, tea.Cmd) {
 	model.findInput = ""
 	model.gotoActive = true
 	model.gotoInput = ""
-	model.gotoPR = model.group == groupPR && model.focus != focusDiff
+	model.gotoPR = model.focus != focusDiff
 	model.status = ""
 	return model, nil
 }

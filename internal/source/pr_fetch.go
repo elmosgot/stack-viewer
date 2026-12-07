@@ -11,9 +11,14 @@ import (
 	"time"
 )
 
+const prViewJSONFields = "number,title,headRefName,baseRefName,isDraft,reviewDecision,mergeable,statusCheckRollup"
+
 type prFetchRow struct {
-	Number int    `json:"number"`
-	Title  string `json:"title"`
+	Number      int    `json:"number"`
+	Title       string `json:"title"`
+	HeadRefName string `json:"headRefName"`
+	BaseRefName string `json:"baseRefName"`
+	prStatusFields
 }
 
 // FetchPREntry resolves any PR number (open or closed) into a selectable entry.
@@ -38,14 +43,21 @@ func FetchPREntry(repo, number string) (Entry, error) {
 	if title != "" {
 		label = fmt.Sprintf("#%s %s", id, title)
 	}
-	return Entry{Kind: KindPR, ID: id, Label: label, Available: true}, nil
+	info := &PRInfo{
+		Number: row.Number,
+		Title:  title,
+		Base:   row.BaseRefName,
+		Head:   row.HeadRefName,
+	}
+	fillPRInfoStatus(info, row.prStatusFields)
+	return Entry{Kind: KindPR, ID: id, Label: label, Available: true, PR: info}, nil
 }
 
 func fetchPRViewRow(repo, number string) (prFetchRow, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext( // #nosec G204
-		ctx, "gh", "pr", "view", number, "--json", "number,title",
+		ctx, "gh", "pr", "view", number, "--json", prViewJSONFields,
 	)
 	cmd.Dir = repo
 	var stdout, stderr bytes.Buffer

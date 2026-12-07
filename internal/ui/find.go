@@ -77,14 +77,11 @@ func (model Model) applyFindInput() (tea.Model, tea.Cmd) {
 }
 
 func (model Model) filteredEntries() []source.Entry {
-	entries := model.visibleEntries()
-	if model.sourceFilter == "" {
-		return entries
-	}
-	out := make([]source.Entry, 0, len(entries))
-	for _, entry := range entries {
-		if containsFold(entry.Label, model.sourceFilter) {
-			out = append(out, entry)
+	rows := model.sourceRows()
+	out := make([]source.Entry, 0, len(rows))
+	for _, row := range rows {
+		if row.selectable && row.entry.Kind != "" && row.entry.Kind != "commits-picker" {
+			out = append(out, row.entry)
 		}
 	}
 	return out

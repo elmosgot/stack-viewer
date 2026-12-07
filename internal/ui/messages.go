@@ -6,9 +6,9 @@ import (
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
-type entriesMsg struct {
-	entries []source.Entry
-	err     error
+type stackMsg struct {
+	stack source.Stack
+	err   error
 }
 
 type filesMsg struct {

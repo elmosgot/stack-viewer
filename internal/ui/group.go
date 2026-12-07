@@ -1,68 +1,64 @@
 package ui
 
-import "github.com/elmosgot/stack-viewer/internal/source"
+import (
+	"strings"
 
-// sourceGroup is the F1–F4 left-pane filter.
-type sourceGroup int
-
-const (
-	groupLocal sourceGroup = iota
-	groupWorktree
-	groupBranch
-	groupPR
+	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
-func (group sourceGroup) title() string {
-	switch group {
-	case groupWorktree:
-		return "Worktrees"
-	case groupBranch:
-		return "Branches"
-	case groupPR:
-		return "PRs"
-	default:
-		return "Local"
-	}
-}
-
-func filterEntries(entries []source.Entry, group sourceGroup) []source.Entry {
-	out := make([]source.Entry, 0, len(entries))
-	for _, entry := range entries {
-		if kindInGroup(entry.Kind, group) {
-			out = append(out, entry)
-		}
-	}
-	return out
-}
-
-func kindInGroup(kind source.Kind, group sourceGroup) bool {
-	switch group {
-	case groupLocal:
-		return kind == source.KindWorking ||
-			kind == source.KindStaged ||
-			kind == source.KindStash
-	case groupWorktree:
-		return kind == source.KindWorktree
-	case groupBranch:
-		return kind == source.KindBranch
-	case groupPR:
-		return kind == source.KindPR
-	default:
-		return false
-	}
-}
-
-func groupFromKey(key string) (sourceGroup, bool) {
+// F1/F2 jump targets after stack tree replaced F1–F4 groups.
+func jumpFromKey(key string) (fn func(Model) Model, ok bool) {
 	switch key {
 	case "f1":
-		return groupLocal, true
+		return jumpToLocal, true
 	case "f2":
-		return groupWorktree, true
-	case "f3":
-		return groupBranch, true
-	case "f4":
-		return groupPR, true
+		return jumpToCurrentBranch, true
 	default:
-		return 0, false
+		return nil, false
 	}
+}
+
+func jumpToLocal(model Model) Model {
+	if model.expanded == nil {
+		model.expanded = make(map[string]bool)
+	}
+	model.expanded[localGroupKey] = true
+	rows := model.sourceRows()
+	for i, row := range rows {
+		if row.selectable && row.entry.Kind == source.KindWorking {
+			model.entryIdx = i
+			model.syncEntryScroll()
+			return model
+		}
+	}
+	idx := firstSelectableRow(rows)
+	if idx >= 0 {
+		model.entryIdx = idx
+		model.syncEntryScroll()
+	}
+	return model
+}
+
+func jumpToCurrentBranch(model Model) Model {
+	if model.expanded == nil {
+		model.expanded = make(map[string]bool)
+	}
+	model.expanded[branchesGroupKey] = true
+	rows := model.sourceRows()
+	for i, row := range rows {
+		if row.nodeKey != "" && !strings.HasPrefix(row.nodeKey, "group:") &&
+			row.expandable && badgesHas(row.badges, "*") {
+			model.entryIdx = i
+			model.syncEntryScroll()
+			return model
+		}
+	}
+	for i, row := range rows {
+		if row.nodeKey != "" && !strings.HasPrefix(row.nodeKey, "group:") && row.expandable {
+			model.entryIdx = i
+			model.syncEntryScroll()
+			return model
+		}
+	}
+	return model
 }

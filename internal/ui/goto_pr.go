@@ -19,7 +19,7 @@ func (model Model) submitGotoPR() (tea.Model, tea.Cmd) {
 		return model, nil
 	}
 	id := strconv.Itoa(n)
-	if entry, ok := findPREntry(model.entries, id); ok && entry.Available {
+	if entry, ok := findPRInStack(model, id); ok {
 		return model.selectPREntry(entry)
 	}
 	model.loading = true
@@ -45,19 +45,12 @@ func (model Model) onGotoPR(msg gotoPRMsg) (tea.Model, tea.Cmd) {
 }
 
 func (model *Model) upsertPREntry(entry source.Entry) {
-	out := make([]source.Entry, 0, len(model.entries)+1)
+	out := make([]source.Entry, 0, len(model.extraPRs)+1)
 	replaced := false
-	for _, existing := range model.entries {
-		if existing.Kind != source.KindPR {
-			out = append(out, existing)
-			continue
-		}
+	for _, existing := range model.extraPRs {
 		if existing.ID == entry.ID {
 			out = append(out, entry)
 			replaced = true
-			continue
-		}
-		if !existing.Available {
 			continue
 		}
 		out = append(out, existing)
@@ -65,7 +58,7 @@ func (model *Model) upsertPREntry(entry source.Entry) {
 	if !replaced {
 		out = append(out, entry)
 	}
-	model.entries = out
+	model.extraPRs = out
 }
 
 func (model Model) selectPREntry(entry source.Entry) (tea.Model, tea.Cmd) {
@@ -73,8 +66,13 @@ func (model Model) selectPREntry(entry source.Entry) (tea.Model, tea.Cmd) {
 	model.fileFilter = ""
 	model.clearDiffFind()
 	model.focus = focusSources
-	entries := model.filteredEntries()
-	model.entryIdx = indexOfEntry(entries, entry)
+	if model.expanded == nil {
+		model.expanded = make(map[string]bool)
+	}
+	// Every PR lives under the pull requests section.
+	model.expanded[prsGroupKey] = true
+	rows := model.sourceRows()
+	model.entryIdx = indexOfSourceRow(rows, entry)
 	if model.entryIdx < 0 {
 		model.status = "PR not in list"
 		return model, nil
@@ -90,11 +88,31 @@ func (model Model) selectPREntry(entry source.Entry) (tea.Model, tea.Cmd) {
 	return model, loadFilesCmd(model.repo, entry)
 }
 
-func findPREntry(entries []source.Entry, id string) (source.Entry, bool) {
-	for _, entry := range entries {
+func findPRInStack(model Model, id string) (source.Entry, bool) {
+	for _, entry := range model.extraPRs {
 		if entry.Kind == source.KindPR && entry.ID == id {
 			return entry, true
 		}
 	}
-	return source.Entry{}, false
+	var walk func(nodes []*source.StackNode) (source.Entry, bool)
+	walk = func(nodes []*source.StackNode) (source.Entry, bool) {
+		for _, node := range nodes {
+			if node.PR != nil && strconv.Itoa(node.PR.Number) == id {
+				head := node.PR.Head
+				if head == "" && !node.OrphanPR {
+					head = node.Branch
+				}
+				return source.Entry{
+					Kind: source.KindPR, ID: id,
+					Label:     prListLabel(node.PR.Number, head, node.PR.Title),
+					Available: true, PR: node.PR,
+				}, true
+			}
+			if entry, ok := walk(node.Children); ok {
+				return entry, true
+			}
+		}
+		return source.Entry{}, false
+	}
+	return walk(model.stack.Nodes)
 }

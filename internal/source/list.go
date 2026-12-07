@@ -34,9 +34,11 @@ func ListFiles(repo string, entry Entry) ([]FileInfo, error) {
 	case KindWorktree:
 		return listWorktreeFiles(repo, entry.ID)
 	case KindBranch:
-		return listBranchFiles(repo, entry.ID)
+		return listBranchFiles(repo, entry.ID, entry.Base)
 	case KindPR:
 		return listPRFiles(repo, entry.ID)
+	case KindCommits:
+		return listCommitFiles(repo, entry.ID)
 	default:
 		return nil, fmt.Errorf("unknown source kind %q", entry.Kind)
 	}

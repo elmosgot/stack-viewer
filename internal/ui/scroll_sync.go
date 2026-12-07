@@ -9,7 +9,7 @@ func (model *Model) syncEntryScroll() {
 	sourcesH, _ := model.leftSplitHeights()
 	visible := paneListRows(sourcesH)
 	model.entryScroll = ensureScroll(
-		model.entryScroll, model.entryIdx, visible, len(model.filteredEntries()),
+		model.entryScroll, model.entryIdx, visible, len(model.sourceRows()),
 	)
 }
 

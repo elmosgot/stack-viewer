@@ -41,10 +41,11 @@ func TestUnifiedKeyExpandsDisplay(t *testing.T) {
 func TestWhitespaceKeyCyclesAndReloads(t *testing.T) {
 	model := expandFixture()
 	model.wsPolicy = "trim"
-	model.entries = []source.Entry{{
-		Kind: source.KindWorking, Label: "Working tree", Available: true,
-	}}
-	model.entryIdx = 0
+	model.expanded = map[string]bool{localGroupKey: true, branchesGroupKey: true}
+	model.stack = source.Stack{Local: []source.Entry{{
+		Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true,
+	}}}
+	model.entryIdx = 1 // Working tree under local\
 	got, cmd := model.onWhitespaceKey()
 	m := got.(Model)
 	if m.wsPolicy != "ignore" {

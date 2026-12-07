@@ -16,6 +16,33 @@ Read-only navigator:
 - `git` on `PATH`
 - `gh` on `PATH` for pull-request sources (optional; missing `gh` marks PRs unavailable)
 
+## Install from release
+
+GitHub Actions publishes binaries for **Linux** (Debian/WSL), **macOS**, and **Windows** when a version tag is pushed.
+
+1. Open the [latest release](https://github.com/elmosgot/stack-viewer/releases/latest).
+2. Download the asset for your OS/arch, for example:
+
+```bash
+# Linux amd64 (Debian, Ubuntu, WSL)
+VERSION=v0.1.0   # or use the tag from the releases page
+curl -fsSL -o stack-viewer \
+  "https://github.com/elmosgot/stack-viewer/releases/download/${VERSION}/stack-viewer_${VERSION}_linux_amd64"
+chmod +x stack-viewer
+./stack-viewer --version
+```
+
+Other assets: `linux_arm64`, `darwin_amd64`, `darwin_arm64`, `windows_amd64.exe`. Each release also includes `checksums.txt`.
+
+### Cut a release (maintainers)
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+That runs the **Release** workflow and creates a GitHub Release with the binaries.
+
 ## Build
 
 ```bash

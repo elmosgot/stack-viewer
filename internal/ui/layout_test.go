@@ -48,6 +48,42 @@ func TestPaneWidthsFitTerminal(t *testing.T) {
 	}
 }
 
+func TestPaneWidthsPreferredLeft(t *testing.T) {
+	model := Model{width: 100, leftWidth: 40}
+	leftW, rightW := model.paneWidths()
+	if leftW != 40 || rightW != 60 {
+		t.Fatalf("left=%d right=%d", leftW, rightW)
+	}
+	model.leftWidth = 90
+	leftW, rightW = model.paneWidths()
+	if rightW != minRightWidth {
+		t.Fatalf("right=%d want %d", rightW, minRightWidth)
+	}
+	if leftW != 100-minRightWidth {
+		t.Fatalf("left=%d want %d", leftW, 100-minRightWidth)
+	}
+}
+
+func TestResizeLeftGrowsAndClamps(t *testing.T) {
+	model := Model{width: 100}
+	cur, _ := model.paneWidths()
+	got := model.resizeLeft(leftResizeStep)
+	leftW, _ := got.paneWidths()
+	if leftW != cur+leftResizeStep || got.leftWidth != leftW {
+		t.Fatalf("grew: cur=%d left=%d stored=%d", cur, leftW, got.leftWidth)
+	}
+	got = Model{width: 100, leftWidth: 90}.resizeLeft(20)
+	leftW, rightW := got.paneWidths()
+	if rightW != minRightWidth || leftW != 100-minRightWidth {
+		t.Fatalf("clamp: left=%d right=%d", leftW, rightW)
+	}
+	got = Model{width: 100, leftWidth: 20}.resizeLeft(-20)
+	leftW, _ = got.paneWidths()
+	if leftW != minLeftWidth {
+		t.Fatalf("min left=%d want %d", leftW, minLeftWidth)
+	}
+}
+
 func TestClampDiffScrollHelper(t *testing.T) {
 	if got := clampScroll(50, 10, 5); got != 5 {
 		t.Fatalf("got %d want 5", got)

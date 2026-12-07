@@ -31,3 +31,62 @@ func TestDiffPaneTitleShowsOffsetMarker(t *testing.T) {
 		t.Fatalf("missing offset marker: %q", title)
 	}
 }
+
+func TestFormatAppHeaderIncludesSelection(t *testing.T) {
+	header := formatAppHeader("/home/elwin/dev/repo", "feature/BADM-4031", 80)
+	if !strings.Contains(header, "stack-viewer") {
+		t.Fatalf("missing app name: %q", header)
+	}
+	if !strings.Contains(header, "/home/elwin/dev/repo") {
+		t.Fatalf("missing repo: %q", header)
+	}
+	if !strings.Contains(header, "feature/BADM-4031") {
+		t.Fatalf("missing selection: %q", header)
+	}
+	if lipgloss.Width(header) > 80 {
+		t.Fatalf("width=%d want <=80 text=%q", lipgloss.Width(header), header)
+	}
+}
+
+func TestFormatAppHeaderTruncatesToWidth(t *testing.T) {
+	header := formatAppHeader(
+		"/home/elwin/dev/very-long-repository-path-name",
+		"feature/BADM-3058-BADM-4031-support-put-method",
+		40,
+	)
+	if lipgloss.Width(header) > 40 {
+		t.Fatalf("width=%d want <=40 text=%q", lipgloss.Width(header), header)
+	}
+	if !strings.Contains(header, "stack-viewer") {
+		t.Fatalf("missing app name: %q", header)
+	}
+}
+
+func TestSelectedSourceLabelUsesNodeKey(t *testing.T) {
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Local: []source.Entry{
+				{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+			},
+			Nodes: []*source.StackNode{{Branch: "feature/demo", Parent: "main"}},
+		},
+		expanded: map[string]bool{
+			localGroupKey:    true,
+			branchesGroupKey: true,
+			prefixGroupKey("branches", prefixFeature): true,
+		},
+		commitSelections: map[string]source.Entry{},
+		entryIdx:         1,
+	}
+	rows := model.sourceRows()
+	for i, row := range rows {
+		if row.nodeKey == "feature/demo" {
+			model.entryIdx = i
+			break
+		}
+	}
+	if got := model.selectedSourceLabel(); got != "feature/demo" {
+		t.Fatalf("label=%q rows=%v", got, labels(rows))
+	}
+}

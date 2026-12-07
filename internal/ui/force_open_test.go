@@ -12,10 +12,10 @@ func TestForceOpenKeyReloadsWhenStubbed(t *testing.T) {
 	model.diffStub = "oversize · o open anyway"
 	model.height = 20
 	model.width = 80
-	model.entries = []source.Entry{
-		{Kind: source.KindWorking, Label: "Working tree", Available: true},
-	}
-	model.entryIdx = 0
+	model.stack = source.Stack{Local: []source.Entry{
+		{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+	}}
+	model.entryIdx = 1
 	model.files = []source.FileInfo{
 		{Path: "big.json", Status: source.StatusModify},
 	}

@@ -42,13 +42,17 @@ func branchEntries(names []string, base, current string) []Entry {
 	return entries
 }
 
-func listBranchFiles(repo, branch string) ([]FileInfo, error) {
-	base := defaultBranch(repo)
+func listBranchFiles(repo, branch, base string) ([]FileInfo, error) {
+	if base == "" {
+		base = defaultBranch(repo)
+	}
 	return listRangeFiles(repo, base, branch)
 }
 
-func loadBranchBodies(repo, branch string, info FileInfo) (FileBodies, error) {
-	base := defaultBranch(repo)
+func loadBranchBodies(repo, branch, base string, info FileInfo) (FileBodies, error) {
+	if base == "" {
+		base = defaultBranch(repo)
+	}
 	mergeBase, err := gitOutput(repo, "merge-base", base, branch)
 	if err != nil {
 		return loadRangeBodies(repo, base, branch, info)

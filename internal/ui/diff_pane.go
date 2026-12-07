@@ -10,7 +10,7 @@ import (
 func (model Model) diffPaneLines(width, innerH int) []string {
 	switch {
 	case model.loading:
-		return []string{mutedStyle.Render("Loading...")}
+		return []string{mutedStyle.Render(model.loadingLabel())}
 	case model.errMsg != "" && len(model.diffRows) == 0 && model.diffStub == "":
 		return []string{errStyle.Render(model.errMsg)}
 	case model.diffStub != "":

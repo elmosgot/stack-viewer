@@ -11,10 +11,10 @@ import (
 func TestSelectFileShowsLoadingNotOldDiff(t *testing.T) {
 	model := New("/tmp")
 	model.height = 40
-	model.entries = []source.Entry{{
+	model.stack = source.Stack{Local: []source.Entry{{
 		Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true,
-	}}
-	model.entryIdx = 0
+	}}}
+	model.entryIdx = 1
 	model.files = fileListTwo()
 	model.fileIdx = 0
 	model.diffScroll = 50
@@ -37,8 +37,8 @@ func TestSelectFileShowsLoadingNotOldDiff(t *testing.T) {
 	}
 	lines := got.diffPaneLines(80, 10)
 	joined := strings.Join(lines, "\n")
-	if !strings.Contains(joined, "Loading...") {
-		t.Fatalf("pane=%q want Loading...", joined)
+	if !strings.Contains(joined, "Loading") {
+		t.Fatalf("pane=%q want Loading", joined)
 	}
 	if strings.Contains(joined, "old-bottom") {
 		t.Fatalf("pane still shows old content: %q", joined)
