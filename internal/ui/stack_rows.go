@@ -89,27 +89,54 @@ func (model Model) localChildRows() []sourceRow {
 }
 
 func (model Model) groupedBranchRows() []sourceRow {
-	var other, feature, zooid []*source.StackNode
+	var other []*source.StackNode
 	for _, node := range model.stack.Nodes {
 		if node == nil || node.OrphanPR || node.OrphanWT {
 			continue
 		}
-		switch {
-		case strings.HasPrefix(node.Branch, prefixFeature):
-			feature = append(feature, node)
-		case strings.HasPrefix(node.Branch, prefixZooid):
-			zooid = append(zooid, node)
-		default:
-			other = append(other, node)
+		if prefixOwned(node) {
+			continue
 		}
+		other = append(other, node)
 	}
 	rows := make([]sourceRow, 0, len(model.stack.Nodes)+2)
 	for _, node := range other {
 		rows = append(rows, model.flattenNode(node, 1, "")...)
 	}
-	rows = append(rows, model.prefixGroupRows(prefixFeature, feature)...)
-	rows = append(rows, model.prefixGroupRows(prefixZooid, zooid)...)
+	rows = append(rows, model.prefixGroupRows(prefixFeature, model.prefixRoots(prefixFeature))...)
+	rows = append(rows, model.prefixGroupRows(prefixZooid, model.prefixRoots(prefixZooid))...)
 	return rows
+}
+
+// prefixRoots lists branches that belong in a prefix group and whose parent
+// is outside that group, so a story nests its subtasks without also hanging
+// the whole story under acceptance/develop.
+func (model Model) prefixRoots(prefix string) []*source.StackNode {
+	var roots []*source.StackNode
+	var walk func([]*source.StackNode)
+	walk = func(nodes []*source.StackNode) {
+		for _, node := range nodes {
+			if node == nil || node.OrphanPR || node.OrphanWT {
+				continue
+			}
+			if strings.HasPrefix(node.Branch, prefix) {
+				if !strings.HasPrefix(node.Parent, prefix) {
+					roots = append(roots, node)
+				}
+				continue
+			}
+			walk(node.Children)
+		}
+	}
+	walk(model.stack.Nodes)
+	return roots
+}
+
+func prefixOwned(node *source.StackNode) bool {
+	if node == nil {
+		return false
+	}
+	return strings.HasPrefix(node.Branch, prefixFeature) || strings.HasPrefix(node.Branch, prefixZooid)
 }
 
 func (model Model) remoteChildRows(group source.RemoteGroup) []sourceRow {

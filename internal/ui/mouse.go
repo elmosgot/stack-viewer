@@ -31,7 +31,7 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			return model, nil
 		}
 		if msg.X < leftW {
-			return model, nil
+			return model.onLeftWheel(msg)
 		}
 		delta := wheelScrollRows
 		if msg.Button == tea.MouseButtonWheelUp {
@@ -45,6 +45,23 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		default:
 			return model.scrollDiff(delta), nil
 		}
+	default:
+		return model, nil
+	}
+}
+
+func (model Model) onLeftWheel(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	delta := 1
+	if msg.Button == tea.MouseButtonWheelUp {
+		delta = -1
+	}
+	sourcesH, _ := model.leftSplitHeights()
+	overFiles := msg.Y >= 1+sourcesH
+	switch {
+	case overFiles && model.focus == focusFiles:
+		return model.moveFile(delta)
+	case !overFiles && model.focus == focusSources:
+		return model.moveEntry(delta)
 	default:
 		return model, nil
 	}

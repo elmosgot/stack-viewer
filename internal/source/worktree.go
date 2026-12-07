@@ -67,16 +67,34 @@ func worktreeBase(repo, worktreePath string) string {
 	return defaultBranch(repo)
 }
 
-func listWorktreeFiles(repo, worktreePath string) ([]FileInfo, error) {
-	base := worktreeBase(repo, worktreePath)
-	out, err := gitOutput(worktreePath, "diff", "--name-status", base+"...HEAD")
+// WorktreeBaseForNode returns the compare base for a worktree attached to a
+// stack node: non-root Parent (story/stack parent) when set, else upstream/default.
+func WorktreeBaseForNode(node *StackNode, root string) string {
+	if node == nil {
+		return ""
+	}
+	if node.Parent != "" && node.Parent != root {
+		return node.Parent
+	}
+	return ""
+}
+
+func listWorktreeFiles(repo string, entry Entry) ([]FileInfo, error) {
+	base := entry.Base
+	if base == "" {
+		base = worktreeBase(repo, entry.ID)
+	}
+	out, err := gitOutput(entry.ID, "diff", "--name-status", base+"...HEAD")
 	if err != nil {
 		return nil, err
 	}
 	return parseNameStatus(out), nil
 }
 
-func loadWorktreeBodies(repo, worktreePath string, info FileInfo) (FileBodies, error) {
-	base := worktreeBase(repo, worktreePath)
-	return loadRangeBodies(worktreePath, base, "HEAD", info)
+func loadWorktreeBodies(repo string, entry Entry, info FileInfo) (FileBodies, error) {
+	base := entry.Base
+	if base == "" {
+		base = worktreeBase(repo, entry.ID)
+	}
+	return loadRangeBodies(entry.ID, base, "HEAD", info)
 }

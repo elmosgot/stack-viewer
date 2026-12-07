@@ -46,6 +46,9 @@ func (model Model) flattenNode(node *source.StackNode, indent int, stripPrefix s
 		containsFold(badgesText(badges), model.sourceFilter)
 	childRows := make([]sourceRow, 0)
 	for _, child := range node.Children {
+		if stripPrefix == "" && prefixOwned(child) {
+			continue
+		}
 		childRows = append(childRows, model.flattenNode(child, indent+1, stripPrefix)...)
 	}
 	if !match && len(childRows) == 0 {
@@ -64,6 +67,7 @@ func (model Model) flattenNode(node *source.StackNode, indent int, stripPrefix s
 		entry = source.Entry{
 			Kind: source.KindWorktree, ID: node.WorktreePath,
 			Label: node.Branch, Available: true,
+			Base: source.WorktreeBaseForNode(node, model.stack.Root),
 		}
 	}
 	rows = append(rows, sourceRow{
@@ -97,6 +101,7 @@ func (model Model) variantRows(node *source.StackNode, indent int) []sourceRow {
 			entry: source.Entry{
 				Kind: source.KindWorktree, ID: node.WorktreePath,
 				Label: "worktree changes", Available: true,
+				Base: source.WorktreeBaseForNode(node, root),
 			},
 		})
 	}

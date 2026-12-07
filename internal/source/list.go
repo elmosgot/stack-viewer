@@ -32,7 +32,7 @@ func ListFiles(repo string, entry Entry) ([]FileInfo, error) {
 	case KindStash:
 		return listStashFiles(repo, entry.ID)
 	case KindWorktree:
-		return listWorktreeFiles(repo, entry.ID)
+		return listWorktreeFiles(repo, entry)
 	case KindBranch:
 		return listBranchFiles(repo, entry.ID, entry.Base)
 	case KindPR:

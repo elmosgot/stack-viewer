@@ -23,6 +23,10 @@ func assignParents(
 		mergedIntoRoot = branchTipsMergedInto(repo, root)
 	}
 	for name, node := range nodes {
+		if story := resolveStoryParent(repo, name, nodes); story != "" {
+			node.Parent = story
+			continue
+		}
 		if base, ok := prBase[name]; ok {
 			node.Parent = preferParent(base, root, nodes)
 			continue

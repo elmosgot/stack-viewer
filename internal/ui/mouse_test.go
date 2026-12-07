@@ -4,11 +4,14 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
 func TestMouseWheelModifiers(t *testing.T) {
 	model := sideScrollFixture(80)
 	model.width, model.height = 100, 24
+	model.focus = focusDiff
 	leftW, _ := model.paneWidths()
 	got, _ := model.onMouse(wheelMsg(leftW+1, false, true, false))
 	m := got.(Model)
@@ -58,13 +61,85 @@ func TestMouseDragResizesLeft(t *testing.T) {
 	}
 }
 
-func TestMouseWheelOnLeftIgnored(t *testing.T) {
+func TestMouseWheelOnLeftIgnoredWhenDiffFocused(t *testing.T) {
 	model := sideScrollFixture(80)
 	model.width, model.height = 100, 24
+	model.focus = focusDiff
 	model.diffScroll = 4
 	got, _ := model.onMouse(wheelMsg(0, false, false, false))
 	m := got.(Model)
 	if m.diffScroll != 4 {
 		t.Fatalf("left wheel should ignore: scroll=%d", m.diffScroll)
+	}
+}
+
+func TestMouseWheelMovesSourcesWhenFocused(t *testing.T) {
+	model := Model{
+		width: 100, height: 24, focus: focusSources, stackLoaded: true,
+		stack: source.Stack{
+			Root: "main",
+			Local: []source.Entry{
+				{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
+				{Kind: source.KindStaged, ID: "staged", Label: "Staged", Available: true},
+			},
+		},
+		expanded: map[string]bool{localGroupKey: true},
+	}
+	rows := model.sourceRows()
+	first := nextSelectableRow(rows, -1, 1)
+	second := nextSelectableRow(rows, first, 1)
+	if first < 0 || second < 0 || first == second {
+		t.Fatalf("need two selectable rows: first=%d second=%d", first, second)
+	}
+	model.entryIdx = first
+	got, _ := model.onMouse(wheelMsg(0, false, false, false))
+	m := got.(Model)
+	if m.entryIdx != second {
+		t.Fatalf("wheel down entryIdx=%d want %d", m.entryIdx, second)
+	}
+	got, _ = m.onMouse(wheelMsg(0, false, false, true))
+	m = got.(Model)
+	if m.entryIdx != first {
+		t.Fatalf("wheel up entryIdx=%d want %d", m.entryIdx, first)
+	}
+}
+
+func TestMouseWheelOnDiffScrollsWhenSourcesFocused(t *testing.T) {
+	model := sideScrollFixture(80)
+	model.width, model.height = 100, 24
+	model.focus = focusSources
+	model.diffScroll = 1
+	leftW, _ := model.paneWidths()
+	got, _ := model.onMouse(wheelMsg(leftW+2, false, false, false))
+	m := got.(Model)
+	if m.diffScroll != 1+wheelScrollRows {
+		t.Fatalf("diff wheel scroll=%d", m.diffScroll)
+	}
+}
+
+func TestMouseWheelMovesFilesWhenFocused(t *testing.T) {
+	model := Model{
+		width: 100, height: 24, focus: focusFiles,
+		files: []source.FileInfo{
+			{Path: "a.go", Status: source.StatusModify},
+			{Path: "b.go", Status: source.StatusModify},
+			{Path: "c.go", Status: source.StatusModify},
+		},
+		fileIdx: 0,
+	}
+	sourcesH, _ := model.leftSplitHeights()
+	down := wheelMsg(0, false, false, false)
+	down.Y = 1 + sourcesH + 1
+	got, _ := model.onMouse(down)
+	m := got.(Model)
+	if m.fileIdx != 1 {
+		t.Fatalf("wheel down fileIdx=%d want 1", m.fileIdx)
+	}
+	up := wheelMsg(0, false, false, true)
+	up.Y = down.Y
+	got, _ = m.onMouse(up)
+	m = got.(Model)
+	if m.fileIdx != 0 {
+		t.Fatalf("wheel up fileIdx=%d want 0", m.fileIdx)
 	}
 }

@@ -224,6 +224,58 @@ func TestSourceRowsPrefixGroups(t *testing.T) {
 	}
 }
 
+func TestPrefixGroupLiftsBranchesOutOfAcceptance(t *testing.T) {
+	story := "feature/BADM-3058-3-document"
+	sub := "feature/BADM-3058-BADM-4031-support-put-method"
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Nodes: []*source.StackNode{{
+				Branch: "acceptance", Parent: "main",
+				Children: []*source.StackNode{{
+					Branch: story, Parent: "acceptance",
+					Children: []*source.StackNode{{
+						Branch: sub, Parent: story,
+					}},
+				}},
+			}},
+		},
+		expanded: map[string]bool{
+			localGroupKey:    true,
+			branchesGroupKey: true,
+			prefixGroupKey("branches", prefixFeature): true,
+		},
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	if !hasLabel(rows, "acceptance") {
+		t.Fatalf("acceptance missing: %v", labels(rows))
+	}
+	storyRow := rowByLabel(rows, "BADM-3058-3-document")
+	subRow := rowByLabel(rows, "BADM-3058-BADM-4031-support-put-method")
+	if storyRow.nodeKey != story || subRow.nodeKey != sub {
+		t.Fatalf("missing grouped story rows: %v", labels(rows))
+	}
+	if storyRow.indent != 2 || subRow.indent != storyRow.indent+1 {
+		t.Fatalf("story indent=%d sub indent=%d", storyRow.indent, subRow.indent)
+	}
+	if indexOfLabel(rows, "BADM-3058-3-document") < indexOfLabel(rows, "feature/") {
+		t.Fatal("story should sit under the feature/ header")
+	}
+	if subRow.indent != 3 {
+		t.Fatalf("sub indent=%d want 3", subRow.indent)
+	}
+	seen := 0
+	for _, row := range rows {
+		if row.nodeKey == story {
+			seen++
+		}
+	}
+	if seen != 1 {
+		t.Fatalf("story rendered %d times", seen)
+	}
+}
+
 func TestPRGroupCollapsedByDefault(t *testing.T) {
 	model := Model{
 		stack: source.Stack{

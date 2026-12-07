@@ -37,6 +37,7 @@ func (model Model) worktreeRow(node *source.StackNode, seen map[string]bool) []s
 		entry: source.Entry{
 			Kind: source.KindWorktree, ID: node.WorktreePath,
 			Label: label, Available: true,
+			Base: source.WorktreeBaseForNode(node, model.stack.Root),
 		},
 	}
 	if !node.OrphanWT {

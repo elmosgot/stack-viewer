@@ -7,6 +7,22 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+func (model Model) filesPaneTitle(innerWidth int) string {
+	files := model.filteredFiles()
+	counter := "0/0"
+	if len(files) > 0 {
+		idx := model.fileIdx + 1
+		if idx < 1 {
+			idx = 1
+		}
+		if idx > len(files) {
+			idx = len(files)
+		}
+		counter = strconv.Itoa(idx) + "/" + strconv.Itoa(len(files))
+	}
+	return formatDiffTitle("Files", "", counter, innerWidth)
+}
+
 func (model Model) diffPaneTitle(innerWidth int) string {
 	counter := model.changeCounterText()
 	if modes := model.diffModeMarker(); modes != "" {

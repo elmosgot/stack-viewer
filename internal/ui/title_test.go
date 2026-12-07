@@ -22,6 +22,31 @@ func TestFormatDiffTitleRightAlignsCounter(t *testing.T) {
 	}
 }
 
+func TestFilesPaneTitleCounter(t *testing.T) {
+	model := Model{
+		files: []source.FileInfo{
+			{Path: "a.go", Status: source.StatusModify},
+			{Path: "b.go", Status: source.StatusModify},
+			{Path: "c.go", Status: source.StatusModify},
+		},
+		fileIdx: 1,
+	}
+	title := model.filesPaneTitle(40)
+	if !strings.HasPrefix(title, "Files") {
+		t.Fatalf("prefix=%q", title)
+	}
+	if !strings.HasSuffix(title, "2/3") {
+		t.Fatalf("counter=%q", title)
+	}
+	if lipgloss.Width(title) != 40 {
+		t.Fatalf("width=%d want 40", lipgloss.Width(title))
+	}
+	empty := Model{}.filesPaneTitle(20)
+	if !strings.HasSuffix(empty, "0/0") {
+		t.Fatalf("empty counter=%q", empty)
+	}
+}
+
 func TestDiffPaneTitleShowsOffsetMarker(t *testing.T) {
 	model := Model{
 		files: []source.FileInfo{{Path: "a.go"}}, fileIdx: 0, rightOffset: 12,

@@ -15,7 +15,7 @@ func LoadBodies(repo string, entry Entry, info FileInfo) (FileBodies, error) {
 	case KindStash:
 		return loadStashBodies(repo, entry.ID, info)
 	case KindWorktree:
-		return loadWorktreeBodies(repo, entry.ID, info)
+		return loadWorktreeBodies(repo, entry, info)
 	case KindBranch:
 		return loadBranchBodies(repo, entry.ID, entry.Base, info)
 	case KindPR:

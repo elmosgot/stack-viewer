@@ -107,7 +107,8 @@ func (model Model) renderFiles(width, height int) string {
 		}
 		lines = []string{mutedStyle.Render(msg)}
 	}
-	return wrapPane("Files", lines, width, height, model.focus == focusFiles)
+	title := model.filesPaneTitle(paneInnerWidth(width))
+	return wrapPane(title, lines, width, height, model.focus == focusFiles)
 }
 
 func (model Model) renderDiffPane(width, height int) string {
