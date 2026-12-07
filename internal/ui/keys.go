@@ -204,10 +204,13 @@ func (model Model) onUnifiedKey() (tea.Model, tea.Cmd) {
 	if model.focus != focusDiff || len(model.diffRows) == 0 || model.diffStub != "" {
 		return model, nil
 	}
+	scroll := model.diffScroll
 	model.unified = !model.unified
-	model.rightOffset = 0
-	model.diffColOffset = 0
-	return model.resyncDiffCursor(), nil
+	model.rightOffset = 0 // side desync only applies to side-by-side
+	displayLen := len(model.diffDisplay())
+	model.diffScroll = clampScroll(scroll, displayLen, model.diffVisibleRows())
+	model.syncChangeBlockIdx()
+	return model.alignPeerToBlock(), nil
 }
 
 func (model Model) onWhitespaceKey() (tea.Model, tea.Cmd) {

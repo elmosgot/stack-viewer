@@ -21,6 +21,9 @@ func TestWhitespacePolicyCycles(t *testing.T) {
 
 func TestUnifiedKeyExpandsDisplay(t *testing.T) {
 	model := expandFixture()
+	model.expandUnchanged = true
+	model.height = 12
+	model.diffScroll = 3
 	before := len(model.diffDisplay())
 	got, _ := model.onUnifiedKey()
 	m := got.(Model)
@@ -31,10 +34,16 @@ func TestUnifiedKeyExpandsDisplay(t *testing.T) {
 	if after <= before {
 		t.Fatalf("unified display=%d collapsed=%d", after, before)
 	}
+	if m.diffScroll != 3 {
+		t.Fatalf("scroll reset to %d", m.diffScroll)
+	}
 	got, _ = m.onUnifiedKey()
 	m = got.(Model)
 	if m.unified || len(m.diffDisplay()) != before {
 		t.Fatalf("toggle off unified=%v len=%d", m.unified, len(m.diffDisplay()))
+	}
+	if m.diffScroll != 3 {
+		t.Fatalf("scroll after toggle back=%d", m.diffScroll)
 	}
 }
 
