@@ -60,6 +60,9 @@ func (model Model) onNavKey(key string) (tea.Model, tea.Cmd, bool) {
 	case "tab":
 		model.focus = nextFocus(model.focus)
 		return model, nil, true
+	case "shift+tab":
+		model.focus = prevFocus(model.focus)
+		return model, nil, true
 	case "up", "k":
 		next, cmd := model.move(-1)
 		return next, cmd, true
@@ -242,5 +245,16 @@ func nextFocus(focus focusPane) focusPane {
 		return focusDiff
 	default:
 		return focusSources
+	}
+}
+
+func prevFocus(focus focusPane) focusPane {
+	switch focus {
+	case focusSources:
+		return focusDiff
+	case focusFiles:
+		return focusSources
+	default:
+		return focusFiles
 	}
 }

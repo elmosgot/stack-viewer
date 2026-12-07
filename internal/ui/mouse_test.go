@@ -73,34 +73,32 @@ func TestMouseWheelOnLeftIgnoredWhenDiffFocused(t *testing.T) {
 	}
 }
 
-func TestMouseWheelMovesSourcesWhenFocused(t *testing.T) {
+func TestMouseWheelScrollsSourcesViewOnly(t *testing.T) {
+	local := make([]source.Entry, 0, 40)
+	for i := 0; i < 40; i++ {
+		local = append(local, source.Entry{
+			Kind: source.KindWorking, ID: "w", Label: "row", Available: true,
+		})
+	}
 	model := Model{
-		width: 100, height: 24, focus: focusSources, stackLoaded: true,
-		stack: source.Stack{
-			Root: "main",
-			Local: []source.Entry{
-				{Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true},
-				{Kind: source.KindStaged, ID: "staged", Label: "Staged", Available: true},
-			},
-		},
+		width: 100, height: 16, focus: focusSources, stackLoaded: true,
+		stack:    source.Stack{Root: "main", Local: local},
 		expanded: map[string]bool{localGroupKey: true},
 	}
-	rows := model.sourceRows()
-	first := nextSelectableRow(rows, -1, 1)
-	second := nextSelectableRow(rows, first, 1)
-	if first < 0 || second < 0 || first == second {
-		t.Fatalf("need two selectable rows: first=%d second=%d", first, second)
-	}
-	model.entryIdx = first
+	model.entryIdx = firstSelectableRow(model.sourceRows())
+	wantIdx := model.entryIdx
 	got, _ := model.onMouse(wheelMsg(0, false, false, false))
 	m := got.(Model)
-	if m.entryIdx != second {
-		t.Fatalf("wheel down entryIdx=%d want %d", m.entryIdx, second)
+	if m.entryIdx != wantIdx {
+		t.Fatalf("wheel should keep entryIdx=%d got %d", wantIdx, m.entryIdx)
+	}
+	if m.entryScroll != wheelScrollRows {
+		t.Fatalf("entryScroll=%d want %d", m.entryScroll, wheelScrollRows)
 	}
 	got, _ = m.onMouse(wheelMsg(0, false, false, true))
 	m = got.(Model)
-	if m.entryIdx != first {
-		t.Fatalf("wheel up entryIdx=%d want %d", m.entryIdx, first)
+	if m.entryIdx != wantIdx || m.entryScroll != 0 {
+		t.Fatalf("wheel up idx=%d scroll=%d", m.entryIdx, m.entryScroll)
 	}
 }
 
@@ -117,29 +115,33 @@ func TestMouseWheelOnDiffScrollsWhenSourcesFocused(t *testing.T) {
 	}
 }
 
-func TestMouseWheelMovesFilesWhenFocused(t *testing.T) {
-	model := Model{
-		width: 100, height: 24, focus: focusFiles,
-		files: []source.FileInfo{
-			{Path: "a.go", Status: source.StatusModify},
-			{Path: "b.go", Status: source.StatusModify},
-			{Path: "c.go", Status: source.StatusModify},
-		},
-		fileIdx: 0,
+func TestMouseWheelScrollsFilesViewOnly(t *testing.T) {
+	files := make([]source.FileInfo, 0, 40)
+	for i := 0; i < 40; i++ {
+		files = append(files, source.FileInfo{Path: "f.go", Status: source.StatusModify})
 	}
+	model := Model{
+		width: 100, height: 16, focus: focusFiles,
+		files: files, fileIdx: 0, fileRowIdx: 0,
+		expanded: map[string]bool{},
+	}
+	// Root files have no dir header; force enough rows via expanded empty + flat paths.
 	sourcesH, _ := model.leftSplitHeights()
 	down := wheelMsg(0, false, false, false)
 	down.Y = 1 + sourcesH + 1
 	got, _ := model.onMouse(down)
 	m := got.(Model)
-	if m.fileIdx != 1 {
-		t.Fatalf("wheel down fileIdx=%d want 1", m.fileIdx)
+	if m.fileIdx != 0 || m.fileRowIdx != 0 {
+		t.Fatalf("wheel should keep selection fileIdx=%d fileRowIdx=%d", m.fileIdx, m.fileRowIdx)
+	}
+	if m.fileScroll != wheelScrollRows {
+		t.Fatalf("fileScroll=%d want %d", m.fileScroll, wheelScrollRows)
 	}
 	up := wheelMsg(0, false, false, true)
 	up.Y = down.Y
 	got, _ = m.onMouse(up)
 	m = got.(Model)
-	if m.fileIdx != 0 {
-		t.Fatalf("wheel up fileIdx=%d want 0", m.fileIdx)
+	if m.fileIdx != 0 || m.fileScroll != 0 {
+		t.Fatalf("wheel up fileIdx=%d scroll=%d", m.fileIdx, m.fileScroll)
 	}
 }

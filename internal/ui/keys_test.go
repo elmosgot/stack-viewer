@@ -30,6 +30,18 @@ func TestNextFocus(t *testing.T) {
 	}
 }
 
+func TestPrevFocus(t *testing.T) {
+	if prevFocus(focusSources) != focusDiff {
+		t.Fatal("sources->diff")
+	}
+	if prevFocus(focusDiff) != focusFiles {
+		t.Fatal("diff->files")
+	}
+	if prevFocus(focusFiles) != focusSources {
+		t.Fatal("files->sources")
+	}
+}
+
 func TestStatusMark(t *testing.T) {
 	if statusMark("add") != "A" {
 		t.Fatal("add")

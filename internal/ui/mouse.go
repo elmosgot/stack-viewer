@@ -51,20 +51,36 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 }
 
 func (model Model) onLeftWheel(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
-	delta := 1
+	delta := wheelScrollRows
 	if msg.Button == tea.MouseButtonWheelUp {
-		delta = -1
+		delta = -wheelScrollRows
 	}
 	sourcesH, _ := model.leftSplitHeights()
 	overFiles := msg.Y >= 1+sourcesH
 	switch {
 	case overFiles && model.focus == focusFiles:
-		return model.moveFile(delta)
+		return model.scrollFilesView(delta), nil
 	case !overFiles && model.focus == focusSources:
-		return model.moveEntry(delta)
+		return model.scrollSourcesView(delta), nil
 	default:
 		return model, nil
 	}
+}
+
+func (model Model) scrollSourcesView(delta int) Model {
+	sourcesH, _ := model.leftSplitHeights()
+	visible := paneListRows(sourcesH)
+	total := len(model.sourceRows())
+	model.entryScroll = clampScroll(model.entryScroll+delta, total, visible)
+	return model
+}
+
+func (model Model) scrollFilesView(delta int) Model {
+	_, filesH := model.leftSplitHeights()
+	visible := paneListRows(filesH)
+	total := len(model.fileListRows())
+	model.fileScroll = clampScroll(model.fileScroll+delta, total, visible)
+	return model
 }
 
 func absInt(n int) int {
