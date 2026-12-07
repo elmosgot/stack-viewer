@@ -37,6 +37,7 @@ type Model struct {
 	files            []source.FileInfo
 	entryIdx         int
 	fileIdx          int
+	fileRowIdx       int // cursor in fileListRows (dirs + files)
 	entryScroll      int
 	fileScroll       int
 	diffScroll       int

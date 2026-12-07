@@ -81,6 +81,7 @@ func (model Model) selectFile(delta int) (tea.Model, tea.Cmd) {
 	model.expandUnchanged = false
 	model.clearDiffFind()
 	model.focus = focusDiff
+	model.revealAndFocusFile(next)
 	model.syncFileScroll()
 	model.loading = true
 	model.status = ""

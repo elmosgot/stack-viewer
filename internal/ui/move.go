@@ -52,27 +52,6 @@ func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 	return model.beginLoadFiles(entry)
 }
 
-func (model Model) moveFile(delta int) (tea.Model, tea.Cmd) {
-	files := model.filteredFiles()
-	if len(files) == 0 {
-		return model, nil
-	}
-	next := clampIndex(model.fileIdx+delta, len(files))
-	if next == model.fileIdx {
-		return model, nil
-	}
-	model.fileIdx = next
-	model.diffScroll = 0
-	model.rightOffset = 0
-	model.diffColOffset = 0
-	model.changeBlockIdx = -1
-	model.expandUnchanged = false
-	model.clearDiffFind()
-	model.syncFileScroll()
-	model.loading = true
-	return model.loadSelectedDiff()
-}
-
 func (model Model) toggleExpand() (tea.Model, tea.Cmd) {
 	rows := model.sourceRows()
 	if model.entryIdx < 0 || model.entryIdx >= len(rows) {

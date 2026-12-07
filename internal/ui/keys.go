@@ -92,23 +92,6 @@ func (model Model) onNavKey(key string) (tea.Model, tea.Cmd, bool) {
 	}
 }
 
-func (model Model) onHorizNavKey(dir int) (tea.Model, tea.Cmd, bool) {
-	switch model.focus {
-	case focusSources:
-		if dir > 0 {
-			next, cmd := model.toggleExpand()
-			return next, cmd, true
-		}
-		next, cmd := model.collapseOrParent()
-		return next, cmd, true
-	case focusDiff:
-		next, cmd := model.onColScrollKey(dir)
-		return next, cmd, true
-	default:
-		return model, nil, true
-	}
-}
-
 func (model Model) onResizeKey(key string) (tea.Model, tea.Cmd, bool) {
 	if model.focus != focusSources && model.focus != focusFiles {
 		return model, nil, true

@@ -68,38 +68,11 @@ func (model Model) renderFiles(width, height int) string {
 	if innerW < 4 {
 		innerW = 4
 	}
-	rows := buildFileListRows(model.filteredFiles())
+	rows := model.fileListRows()
 	window := windowSlice(rows, model.fileScroll, visibleRows)
 	lines := make([]string, 0, len(window))
-	for _, row := range window {
-		indent := strings.Repeat("  ", row.depth)
-		budget := innerW - len(indent)
-		if budget < 4 {
-			budget = 4
-		}
-		switch row.kind {
-		case fileListDir:
-			label := shortenPath(row.dir+"/", budget-1)
-			lines = append(lines, mutedStyle.Render(indent+listLine(rowNormal, label, budget)))
-		default:
-			status := statusMark(row.file.Status)
-			moved := ""
-			if model.moves.Files[row.file.Path] {
-				moved = " ⇄"
-			}
-			name := filePathBase(row.file.Path) + moved
-			state := rowNormal
-			if row.fileIdx == model.fileIdx {
-				if model.focus == focusFiles {
-					state = rowFocused
-				} else {
-					state = rowSelected
-				}
-			}
-			lines = append(lines, indent+fileListLine(
-				state, status, name, statusMarkColor(row.file.Status), budget,
-			))
-		}
+	for i, row := range window {
+		lines = append(lines, model.renderFileListRow(row, model.fileScroll+i, innerW))
 	}
 	if len(lines) == 0 {
 		msg := "(no changed files)"
@@ -110,6 +83,37 @@ func (model Model) renderFiles(width, height int) string {
 	}
 	title := model.filesPaneTitle(paneInnerWidth(width))
 	return wrapPane(title, lines, width, height, model.focus == focusFiles)
+}
+
+func (model Model) renderFileListRow(row fileListRow, absIdx, innerW int) string {
+	indent := strings.Repeat("  ", row.depth)
+	budget := innerW - len(indent)
+	if budget < 4 {
+		budget = 4
+	}
+	state := rowNormal
+	if absIdx == model.fileRowIdx {
+		if model.focus == focusFiles {
+			state = rowFocused
+		} else {
+			state = rowSelected
+		}
+	}
+	if row.kind == fileListDir {
+		line := indent + listLine(state, shortenPath(row.dir+"/", budget-1), budget)
+		if state == rowNormal {
+			return mutedStyle.Render(line)
+		}
+		return line
+	}
+	moved := ""
+	if model.moves.Files[row.file.Path] {
+		moved = " ⇄"
+	}
+	return indent + fileListLine(
+		state, statusMark(row.file.Status), filePathBase(row.file.Path)+moved,
+		statusMarkColor(row.file.Status), budget,
+	)
 }
 
 func (model Model) renderDiffPane(width, height int) string {

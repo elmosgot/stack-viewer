@@ -112,6 +112,7 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 	model.clearMoveStack()
 	files := model.filteredFiles()
 	model.fileIdx = 0
+	model.fileRowIdx = -1
 	if len(files) == 0 && model.fileFilter != "" {
 		return model.onFilesNoMatches(), nil
 	}
@@ -124,12 +125,14 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 	model.clearDiffFind()
 	model.errMsg = ""
 	model.status = ""
-	model.syncAllScroll()
 	if len(files) == 0 {
 		model.diffRows = nil
 		model.diffStub = ""
+		model.syncAllScroll()
 		return model, nil
 	}
+	model.revealAndFocusFile(0)
+	model.syncAllScroll()
 	entry := model.selectedEntry()
 	model.movesSeq++
 	model.movesState = "indexing moves…"

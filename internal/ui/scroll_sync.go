@@ -16,10 +16,12 @@ func (model *Model) syncEntryScroll() {
 func (model *Model) syncFileScroll() {
 	_, filesH := model.leftSplitHeights()
 	visible := paneListRows(filesH)
-	rows := buildFileListRows(model.filteredFiles())
-	displayIdx := fileListDisplayIndex(rows, model.fileIdx)
+	rows := model.fileListRows()
+	if model.fileRowIdx < 0 || model.fileRowIdx >= len(rows) {
+		model.fileRowIdx = syncFileRowToFileIdx(rows, model.fileIdx)
+	}
 	model.fileScroll = ensureScroll(
-		model.fileScroll, displayIdx, visible, len(rows),
+		model.fileScroll, model.fileRowIdx, visible, len(rows),
 	)
 }
 

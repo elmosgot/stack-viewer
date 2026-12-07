@@ -13,7 +13,7 @@ func TestBuildFileListRowsGroupsByDir(t *testing.T) {
 		{Path: "pkg/ui/panes.go", Status: source.StatusModify},
 		{Path: "readme.md", Status: source.StatusModify},
 	}
-	rows := buildFileListRows(files)
+	rows := buildFileListRows(files, nil, true)
 	wantKinds := []fileListKind{
 		fileListDir, fileListFile, fileListFile,
 		fileListDir, fileListFile,
@@ -47,7 +47,7 @@ func TestBuildFileListRowsRepeatsHeaderWhenDirReturns(t *testing.T) {
 		{Path: "b/y.go"},
 		{Path: "a/z.go"},
 	}
-	rows := buildFileListRows(files)
+	rows := buildFileListRows(files, nil, true)
 	dirs := 0
 	for _, row := range rows {
 		if row.kind == fileListDir && row.dir == "a" {
@@ -76,7 +76,7 @@ func TestBuildFileListRowsCommonBasePath(t *testing.T) {
 		{Path: "assets/js/default.js", Status: source.StatusModify},
 		{Path: "config/app.yaml", Status: source.StatusModify},
 	}
-	rows := buildFileListRows(files)
+	rows := buildFileListRows(files, nil, true)
 
 	assertRow := func(i int, kind fileListKind, dir string, depth, fileIdx int) {
 		t.Helper()
@@ -132,7 +132,7 @@ func TestBuildFileListRowsNestedBasePath(t *testing.T) {
 		{Path: mid + "/__mocks__/DownloadRenderer.ts", Status: source.StatusModify},
 		{Path: mid + "/FileList/FileList.tsx", Status: source.StatusModify},
 	}
-	rows := buildFileListRows(files)
+	rows := buildFileListRows(files, nil, true)
 
 	assertRow := func(i int, kind fileListKind, dir string, depth, fileIdx int) {
 		t.Helper()
@@ -170,7 +170,7 @@ func TestBuildFileListRowsSingleDirNoBase(t *testing.T) {
 		{Path: "pkg/ui/a.go"},
 		{Path: "pkg/ui/b.go"},
 	}
-	rows := buildFileListRows(files)
+	rows := buildFileListRows(files, nil, true)
 	if len(rows) != 3 {
 		t.Fatalf("len=%d want 3", len(rows))
 	}
@@ -188,7 +188,7 @@ func TestBuildFileListRowsDirEqualsBase(t *testing.T) {
 		{Path: "src/shared/util/b.go"},
 		{Path: "src/shared/util/c.go"},
 	}
-	rows := buildFileListRows(files)
+	rows := buildFileListRows(files, nil, true)
 	// base = src/shared; first group dir == base → files at depth 1, no subheader
 	if rows[0].kind != fileListDir || rows[0].dir != "src/shared" || rows[0].depth != 0 {
 		t.Fatalf("base=%+v", rows[0])
@@ -221,7 +221,7 @@ func TestSyncFileScrollUsesDisplayIndex(t *testing.T) {
 		width: 100, height: 12, focus: focusFiles,
 		files: files, fileIdx: 9, fileScroll: 0,
 	}
-	rows := buildFileListRows(model.filteredFiles())
+	rows := buildFileListRows(model.filteredFiles(), model.expanded, true)
 	displayIdx := fileListDisplayIndex(rows, 0)
 	if displayIdx != 1 {
 		t.Fatalf("first file displayIdx=%d want 1", displayIdx)
@@ -230,10 +230,11 @@ func TestSyncFileScrollUsesDisplayIndex(t *testing.T) {
 	if displayIdx != 10 {
 		t.Fatalf("last file displayIdx=%d want 10", displayIdx)
 	}
+	model.revealAndFocusFile(9)
 	model.syncFileScroll()
 	_, filesH := model.leftSplitHeights()
 	visible := paneListRows(filesH)
-	if displayIdx < model.fileScroll || displayIdx >= model.fileScroll+visible {
-		t.Fatalf("display %d not in [%d,%d)", displayIdx, model.fileScroll, model.fileScroll+visible)
+	if model.fileRowIdx < model.fileScroll || model.fileRowIdx >= model.fileScroll+visible {
+		t.Fatalf("fileRow %d not in [%d,%d)", model.fileRowIdx, model.fileScroll, model.fileScroll+visible)
 	}
 }

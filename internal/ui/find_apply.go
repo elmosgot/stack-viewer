@@ -38,6 +38,7 @@ func (model Model) afterFileFilterChange() (tea.Model, tea.Cmd) {
 	}
 	if len(files) == 0 {
 		model.fileIdx = 0
+		model.fileRowIdx = -1
 		model.diffRows = nil
 		model.diffStub = ""
 		model.changeBlockIdx = -1
@@ -46,6 +47,7 @@ func (model Model) afterFileFilterChange() (tea.Model, tea.Cmd) {
 		model.syncFileScroll()
 		return model, nil
 	}
+	model.revealAndFocusFile(model.fileIdx)
 	model.syncFileScroll()
 	if prev.Path == files[model.fileIdx].Path && len(model.diffRows) > 0 {
 		return model, nil
