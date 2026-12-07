@@ -10,6 +10,8 @@ func (model Model) onDiff(msg diffMsg) (tea.Model, tea.Cmd) {
 	}
 	model.loading = false
 	model.clearDiffFind()
+	preserve := model.preserveDiffView
+	model.preserveDiffView = false
 	if msg.err != nil {
 		return model.resetDiffError(msg.err.Error()), nil
 	}
@@ -19,7 +21,16 @@ func (model Model) onDiff(msg diffMsg) (tea.Model, tea.Cmd) {
 	}
 	model.diffRows = msg.rows
 	model.diffStub = ""
-	model.forceOpen = false
+	if preserve {
+		model.annotateMoves()
+		model.syncChangeBlockIdx()
+		total := model.diffLineCount()
+		visible := model.diffVisibleRows()
+		model.diffScroll = clampScroll(model.diffScroll, total, visible)
+		rightAbs := clampScroll(model.diffScroll+model.rightOffset, total, visible)
+		model.rightOffset = rightAbs - model.diffScroll
+		return model, nil
+	}
 	model.rightOffset = 0
 	model.diffColOffset = 0
 	model.annotateMoves()
@@ -54,6 +65,7 @@ func (model Model) resetDiffError(message string) Model {
 	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.pendingLand = nil
+	model.preserveDiffView = false
 	return model
 }
 
@@ -68,5 +80,6 @@ func (model Model) resetDiffStub(stub string) Model {
 	model.changeBlockIdx = -1
 	model.pendingLand = nil
 	model.forceOpen = false
+	model.preserveDiffView = false
 	return model
 }

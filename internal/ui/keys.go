@@ -216,8 +216,7 @@ func (model Model) onWhitespaceKey() (tea.Model, tea.Cmd) {
 	}
 	model.wsPolicy = nextWhitespacePolicy(model.whitespacePolicy())
 	model.status = whitespaceLabel(model.wsPolicy)
-	model.loading = true
-	next, cmd := model.loadSelectedDiff()
+	next, cmd := model.reloadDiffForPolicy()
 	entry := next.selectedEntry()
 	files := next.filteredFiles()
 	if entry.Available && len(files) > 0 {

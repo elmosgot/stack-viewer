@@ -61,6 +61,7 @@ func (model Model) loadSelectedDiffForced(force bool) (Model, tea.Cmd) {
 		return model, nil
 	}
 	model.forceOpen = force
+	model.preserveDiffView = false
 	model.diffRows = nil
 	model.diffStub = ""
 	model.diffScroll = 0
@@ -72,5 +73,25 @@ func (model Model) loadSelectedDiffForced(force bool) (Model, tea.Cmd) {
 	model.diffSeq++
 	return model, loadDiffCmd(
 		model.repo, entry, files[model.fileIdx], model.diffSeq, force, model.whitespacePolicy(),
+	)
+}
+
+// reloadDiffForPolicy re-compares the current file without resetting scroll or force-open.
+func (model Model) reloadDiffForPolicy() (Model, tea.Cmd) {
+	entry := model.selectedEntry()
+	files := model.filteredFiles()
+	if entry.ID == "" || !entry.Available {
+		return model, nil
+	}
+	if model.fileIdx < 0 || model.fileIdx >= len(files) {
+		return model, nil
+	}
+	model.preserveDiffView = true
+	model.clearDiffFind()
+	model.clearCrossPeer()
+	model.diffSeq++
+	model.loading = true
+	return model, loadDiffCmd(
+		model.repo, entry, files[model.fileIdx], model.diffSeq, model.forceOpen, model.whitespacePolicy(),
 	)
 }

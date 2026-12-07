@@ -70,6 +70,7 @@ type Model struct {
 	crossPeer        *crossPeer
 	crossSeq         uint64
 	forceOpen        bool
+	preserveDiffView bool // whitespace reload: keep scroll/offsets/forceOpen
 	expandUnchanged  bool
 	unified          bool
 	wsPolicy         string

@@ -41,6 +41,8 @@ func TestUnifiedKeyExpandsDisplay(t *testing.T) {
 func TestWhitespaceKeyCyclesAndReloads(t *testing.T) {
 	model := expandFixture()
 	model.wsPolicy = "trim"
+	model.diffScroll = 4
+	model.forceOpen = true
 	model.expanded = map[string]bool{localGroupKey: true, branchesGroupKey: true}
 	model.stack = source.Stack{Local: []source.Entry{{
 		Kind: source.KindWorking, ID: "working", Label: "Working tree", Available: true,
@@ -56,6 +58,46 @@ func TestWhitespaceKeyCyclesAndReloads(t *testing.T) {
 	}
 	if m.status != "ws:ignore" {
 		t.Fatalf("status=%q", m.status)
+	}
+	if !m.preserveDiffView {
+		t.Fatal("expected preserveDiffView")
+	}
+	if !m.forceOpen {
+		t.Fatal("forceOpen cleared on w")
+	}
+	if m.diffScroll != 4 {
+		t.Fatalf("scroll reset to %d", m.diffScroll)
+	}
+}
+
+func TestWhitespaceReloadPreservesScrollAndForceOpen(t *testing.T) {
+	model := expandFixture()
+	model.expandUnchanged = true
+	model.height = 12
+	model.wsPolicy = "trim"
+	model.diffScroll = 3
+	model.diffColOffset = 8
+	model.forceOpen = true
+	model.preserveDiffView = true
+	model.diffSeq = 7
+	rows := model.diffRows
+	next, _ := model.onDiff(diffMsg{seq: 7, rows: rows})
+	m := next.(Model)
+	if !m.forceOpen {
+		t.Fatal("forceOpen should stay sticky")
+	}
+	if m.preserveDiffView {
+		t.Fatal("preserve flag should clear")
+	}
+	if m.diffScroll != 3 {
+		t.Fatalf("scroll=%d want 3", m.diffScroll)
+	}
+	if m.diffColOffset != 8 {
+		t.Fatalf("colOffset=%d want 8", m.diffColOffset)
+	}
+	// Non-preserve path would re-land near the first change block (often scroll 0).
+	if m.diffLanding != landTop {
+		t.Fatalf("landing=%v", m.diffLanding)
 	}
 }
 
