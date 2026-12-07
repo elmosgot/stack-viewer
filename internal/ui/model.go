@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"github.com/charmbracelet/bubbles/spinner"
+
 	"github.com/elmosgot/stack-viewer/internal/diff"
 	"github.com/elmosgot/stack-viewer/internal/moves"
 	"github.com/elmosgot/stack-viewer/internal/source"
@@ -45,7 +47,7 @@ type Model struct {
 	status           string
 	errMsg           string
 	loading          bool
-	loadingFrame     int
+	spinner          spinner.Model
 	stackLoaded      bool
 	diffSeq          uint64
 	changeBlockIdx   int
@@ -80,6 +82,7 @@ type Model struct {
 func New(repo string) Model {
 	return Model{
 		repo: repo, focus: focusSources, loading: true,
+		spinner: newLoadingSpinner(),
 		expanded: map[string]bool{
 			localGroupKey:    true,
 			branchesGroupKey: true,

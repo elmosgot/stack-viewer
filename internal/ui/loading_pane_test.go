@@ -37,8 +37,8 @@ func TestSelectFileShowsLoadingNotOldDiff(t *testing.T) {
 	}
 	lines := got.diffPaneLines(80, 10)
 	joined := strings.Join(lines, "\n")
-	if !strings.Contains(joined, "Loading") {
-		t.Fatalf("pane=%q want Loading", joined)
+	if !strings.Contains(joined, "loading…") {
+		t.Fatalf("pane=%q want loading…", joined)
 	}
 	if strings.Contains(joined, "old-bottom") {
 		t.Fatalf("pane still shows old content: %q", joined)

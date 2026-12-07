@@ -145,7 +145,7 @@ func (model Model) onActionKey(key string) (tea.Model, tea.Cmd) {
 		return model.onWhitespaceKey()
 	case "r":
 		model.loading = true
-		return model, loadEntriesCmd(model.repo)
+		return model, tea.Batch(loadEntriesCmd(model.repo), model.spinner.Tick)
 	case "i":
 		return model.toggleLegend()
 	default:

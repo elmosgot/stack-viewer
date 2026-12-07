@@ -51,6 +51,18 @@ func listPREntries(repo string) []Entry {
 }
 
 func fetchPRRows(repo string) ([]prRow, error) {
+	if rows, ok := loadCachedPRRows(repo); ok {
+		return rows, nil
+	}
+	rows, err := fetchPRRowsLive(repo)
+	if err != nil {
+		return nil, err
+	}
+	storeCachedPRRows(repo, rows)
+	return rows, nil
+}
+
+func fetchPRRowsLive(repo string) ([]prRow, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(

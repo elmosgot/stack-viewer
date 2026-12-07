@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
@@ -19,31 +20,30 @@ func TestNewStartsLoadingSources(t *testing.T) {
 	sourcesH, _ := model.leftSplitHeights()
 	leftW, _ := model.paneWidths()
 	pane := model.renderSources(leftW, sourcesH)
-	if !strings.Contains(pane, "Loading") {
-		t.Fatalf("sources pane=%q want Loading", pane)
+	if !strings.Contains(pane, "loading…") {
+		t.Fatalf("sources pane=%q want loading…", pane)
 	}
 	if strings.Contains(pane, "(no sources)") {
 		t.Fatal("should not show empty state while loading")
 	}
 }
 
-func TestLoadingLabelAnimatesDots(t *testing.T) {
+func TestLoadingLabelUsesBrailleSpinner(t *testing.T) {
 	model := New("/tmp/repo")
-	want := []string{"Loading", "Loading.", "Loading..", "Loading..."}
-	for i, label := range want {
-		model.loadingFrame = i
-		if got := model.loadingLabel(); got != label {
-			t.Fatalf("frame %d: got %q want %q", i, got, label)
+	label := model.loadingLabel()
+	if !strings.HasSuffix(label, "loading…") {
+		t.Fatalf("label=%q", label)
+	}
+	prefix := strings.TrimSuffix(label, "loading…")
+	hasBraille := false
+	for _, r := range prefix {
+		if unicode.In(r, unicode.Braille) {
+			hasBraille = true
+			break
 		}
 	}
-	model.loadingFrame = 0
-	next, cmd := model.Update(loadingTickMsg{})
-	got := next.(Model)
-	if cmd == nil {
-		t.Fatal("expected tick to reschedule")
-	}
-	if got.loadingFrame != 1 {
-		t.Fatalf("frame=%d want 1", got.loadingFrame)
+	if !hasBraille {
+		t.Fatalf("expected braille spinner in %q", label)
 	}
 }
 
@@ -62,7 +62,7 @@ func TestOnStackMarksLoaded(t *testing.T) {
 	sourcesH, _ := got.leftSplitHeights()
 	leftW, _ := got.paneWidths()
 	pane := got.renderSources(leftW, sourcesH)
-	if strings.Contains(pane, "Loading") {
+	if strings.Contains(pane, "loading…") {
 		t.Fatalf("after load: %q", pane)
 	}
 	if !strings.Contains(pane, "Working tree") {

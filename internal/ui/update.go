@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/elmosgot/stack-viewer/internal/moves"
@@ -9,7 +10,7 @@ import (
 
 // Init starts loading sources.
 func (model Model) Init() tea.Cmd {
-	return tea.Batch(loadEntriesCmd(model.repo), loadingTickCmd())
+	return tea.Batch(loadEntriesCmd(model.repo), model.spinner.Tick)
 }
 
 // Update handles Bubble Tea messages.
@@ -21,11 +22,13 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		model.syncAllScroll()
 		model = model.scrollDiff(0)
 		return model, nil
-	case loadingTickMsg:
-		if model.loading {
-			model.loadingFrame = (model.loadingFrame + 1) % 4
+	case spinner.TickMsg:
+		var cmd tea.Cmd
+		model.spinner, cmd = model.spinner.Update(msg)
+		if !model.loading {
+			return model, nil
 		}
-		return model, loadingTickCmd()
+		return model, cmd
 	case stackMsg:
 		return model.onStack(msg)
 	case filesMsg:

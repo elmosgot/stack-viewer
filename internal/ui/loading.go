@@ -1,22 +1,17 @@
 package ui
 
 import (
-	"time"
-
-	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/bubbles/spinner"
+	"github.com/charmbracelet/lipgloss"
 )
 
-const loadingTickEvery = 400 * time.Millisecond
-
-type loadingTickMsg struct{}
-
-func loadingTickCmd() tea.Cmd {
-	return tea.Tick(loadingTickEvery, func(time.Time) tea.Msg {
-		return loadingTickMsg{}
-	})
+func newLoadingSpinner() spinner.Model {
+	spin := spinner.New()
+	spin.Spinner = spinner.Dot
+	spin.Style = lipgloss.NewStyle().Foreground(lipgloss.Color("205"))
+	return spin
 }
 
 func (model Model) loadingLabel() string {
-	dots := model.loadingFrame % 4
-	return "Loading" + "..."[:dots]
+	return model.spinner.View() + "loading…"
 }
