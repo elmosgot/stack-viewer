@@ -33,9 +33,6 @@ func (model Model) afterFileFilterChange() (tea.Model, tea.Cmd) {
 	files := model.filteredFiles()
 	prev := model.selectedFile()
 	model.fileIdx = indexOfFile(files, prev)
-	if model.fileIdx < 0 && len(files) > 0 {
-		model.fileIdx = 0
-	}
 	if len(files) == 0 {
 		model.fileIdx = 0
 		model.fileRowIdx = -1
@@ -47,7 +44,14 @@ func (model Model) afterFileFilterChange() (tea.Model, tea.Cmd) {
 		model.syncFileScroll()
 		return model, nil
 	}
-	model.revealAndFocusFile(model.fileIdx)
+	if model.fileIdx < 0 {
+		model.focusFirstDisplayedFile()
+	} else {
+		if model.fileFilter == "" {
+			model.expandFilesToViewport()
+		}
+		model.revealAndFocusFile(model.fileIdx)
+	}
 	model.syncFileScroll()
 	if prev.Path == files[model.fileIdx].Path && len(model.diffRows) > 0 {
 		return model, nil

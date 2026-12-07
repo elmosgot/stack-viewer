@@ -58,6 +58,49 @@ func TestJumpFileKeepsFocus(t *testing.T) {
 	}
 }
 
+func TestJumpFileUsesFoldersFirstOrder(t *testing.T) {
+	// Git order: zzz.go, a/one.go, b/x.go — display order: a/one.go, b/x.go, zzz.go
+	model := New("/tmp")
+	model.focus = focusDiff
+	model.height = 40
+	model.files = []source.FileInfo{
+		{Path: "zzz.go", Status: source.StatusModify},
+		{Path: "a/one.go", Status: source.StatusModify},
+		{Path: "b/x.go", Status: source.StatusModify},
+	}
+	model.fileIdx = 1 // a/one.go
+	model.revealAndFocusFile(1)
+
+	next, _ := model.jumpFile(1)
+	got := next.(Model)
+	if got.files[got.fileIdx].Path != "b/x.go" {
+		t.Fatalf("] from a/one.go -> %q want b/x.go", got.files[got.fileIdx].Path)
+	}
+
+	next, _ = got.jumpFile(1)
+	got = next.(Model)
+	if got.files[got.fileIdx].Path != "zzz.go" {
+		t.Fatalf("] from b/x.go -> %q want zzz.go", got.files[got.fileIdx].Path)
+	}
+
+	next, _ = got.jumpFile(1)
+	got = next.(Model)
+	if got.status != "last file" {
+		t.Fatalf("status=%q want last file", got.status)
+	}
+	if got.files[got.fileIdx].Path != "zzz.go" {
+		t.Fatalf("should stay on last display file, got %q", got.files[got.fileIdx].Path)
+	}
+
+	model.fileIdx = 1
+	model.revealAndFocusFile(1)
+	prev, _ := model.jumpFile(-1)
+	got = prev.(Model)
+	if got.status != "first file" {
+		t.Fatalf("status=%q want first file at display start", got.status)
+	}
+}
+
 func TestJumpNextBlockMovesToNextFile(t *testing.T) {
 	model := baseJumpModel(0)
 	next, _ := model.jumpNextBlock()

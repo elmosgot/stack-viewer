@@ -8,17 +8,18 @@ import (
 )
 
 func (model Model) filesPaneTitle(innerWidth int) string {
-	files := model.filteredFiles()
+	order := model.fileDisplayOrder()
 	counter := "0/0"
-	if len(files) > 0 {
-		idx := model.fileIdx + 1
+	if len(order) > 0 {
+		pos := fileDisplayPos(order, model.fileIdx)
+		idx := pos + 1
 		if idx < 1 {
 			idx = 1
 		}
-		if idx > len(files) {
-			idx = len(files)
+		if idx > len(order) {
+			idx = len(order)
 		}
-		counter = strconv.Itoa(idx) + "/" + strconv.Itoa(len(files))
+		counter = strconv.Itoa(idx) + "/" + strconv.Itoa(len(order))
 	}
 	return formatDiffTitle("Files", "", counter, innerWidth)
 }

@@ -131,7 +131,7 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 		model.syncAllScroll()
 		return model, nil
 	}
-	model.revealAndFocusFile(0)
+	model.focusFirstDisplayedFile()
 	model.syncAllScroll()
 	entry := model.selectedEntry()
 	model.movesSeq++

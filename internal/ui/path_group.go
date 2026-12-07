@@ -183,3 +183,25 @@ func filePathBase(path string) string {
 	_, base := splitFilePath(path)
 	return base
 }
+
+// lessPathFoldersFirst sorts paths so directory siblings precede file
+// siblings at every level, then alphabetically within each kind.
+func lessPathFoldersFirst(a, b string) bool {
+	as := splitPathSegments(a)
+	bs := splitPathSegments(b)
+	n := len(as)
+	if len(bs) < n {
+		n = len(bs)
+	}
+	for i := 0; i < n; i++ {
+		aFile := i == len(as)-1
+		bFile := i == len(bs)-1
+		if aFile != bFile {
+			return !aFile
+		}
+		if as[i] != bs[i] {
+			return as[i] < bs[i]
+		}
+	}
+	return len(as) < len(bs)
+}

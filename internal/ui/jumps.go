@@ -9,9 +9,10 @@ import (
 func (model Model) jumpNextBlock() (tea.Model, tea.Cmd) {
 	display := model.diffDisplay()
 	starts := diff.ChangeBlockStarts(display)
-	files := model.filteredFiles()
 	if len(starts) == 0 || model.changeBlockIdx >= len(starts)-1 {
-		if model.fileIdx >= len(files)-1 {
+		order := model.fileDisplayOrder()
+		pos := fileDisplayPos(order, model.fileIdx)
+		if pos < 0 || pos >= len(order)-1 {
 			model.status = "no next change block"
 			return model, nil
 		}
@@ -34,7 +35,9 @@ func (model Model) jumpPrevBlock() (tea.Model, tea.Cmd) {
 	display := model.diffDisplay()
 	starts := diff.ChangeBlockStarts(display)
 	if len(starts) == 0 || model.changeBlockIdx <= 0 {
-		if model.fileIdx <= 0 {
+		order := model.fileDisplayOrder()
+		pos := fileDisplayPos(order, model.fileIdx)
+		if pos <= 0 {
 			model.status = "no previous change block"
 			return model, nil
 		}
@@ -59,13 +62,17 @@ func (model Model) jumpFile(delta int) (tea.Model, tea.Cmd) {
 }
 
 func (model Model) selectFile(delta int) (tea.Model, tea.Cmd) {
-	files := model.filteredFiles()
-	if len(files) == 0 {
+	order := model.fileDisplayOrder()
+	if len(order) == 0 {
 		model.status = "no files"
 		return model, nil
 	}
-	next := clampIndex(model.fileIdx+delta, len(files))
-	if next == model.fileIdx {
+	pos := fileDisplayPos(order, model.fileIdx)
+	if pos < 0 {
+		pos = 0
+	}
+	nextPos := clampIndex(pos+delta, len(order))
+	if nextPos == pos {
 		if delta > 0 {
 			model.status = "last file"
 		} else {
@@ -73,6 +80,7 @@ func (model Model) selectFile(delta int) (tea.Model, tea.Cmd) {
 		}
 		return model, nil
 	}
+	next := order[nextPos]
 	model.fileIdx = next
 	model.diffScroll = 0
 	model.rightOffset = 0

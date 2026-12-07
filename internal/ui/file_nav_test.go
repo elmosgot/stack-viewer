@@ -6,6 +6,103 @@ import (
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
+func TestFocusFirstDisplayedFileSelectsUnderFirstFolder(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: "zzz.go", Status: source.StatusModify}, // first in git order
+		{Path: "a/one.go", Status: source.StatusModify},
+		{Path: "a/two.go", Status: source.StatusModify},
+		{Path: "b/x.go", Status: source.StatusModify},
+	}
+	model := Model{
+		width: 100, height: 24, focus: focusFiles, files: files,
+		expanded: map[string]bool{},
+	}
+	model.focusFirstDisplayedFile()
+	if model.fileIdx != 1 {
+		t.Fatalf("fileIdx=%d want 1 (a/one.go), selected=%q", model.fileIdx, model.selectedFile().Path)
+	}
+	if !model.expanded[pathGroupKey("files", "a")] {
+		t.Fatalf("first folder should be open: %+v", model.expanded)
+	}
+	rows := model.fileListRows()
+	if model.fileRowIdx < 0 || rows[model.fileRowIdx].file.Path != "a/one.go" {
+		t.Fatalf("cursor=%d rows=%+v", model.fileRowIdx, rows)
+	}
+}
+
+func TestFocusFirstDisplayedFileIgnoresRootFile(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: ".branch-helper-default", Status: source.StatusAdd},
+		{Path: ".zed/settings.json", Status: source.StatusAdd},
+		{Path: "src/main.go", Status: source.StatusModify},
+	}
+	model := Model{
+		width: 100, height: 24, focus: focusFiles, files: files,
+		expanded: map[string]bool{},
+	}
+	model.focusFirstDisplayedFile()
+	if model.selectedFile().Path != ".zed/settings.json" {
+		t.Fatalf("selected=%q want .zed/settings.json fileIdx=%d", model.selectedFile().Path, model.fileIdx)
+	}
+	if !model.expanded[pathGroupKey("files", ".zed")] {
+		t.Fatalf("first folder should be open: %+v", model.expanded)
+	}
+}
+
+func TestExpandFilesToViewport(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: "a/x.go", Status: source.StatusModify},
+		{Path: "b/y.go", Status: source.StatusModify},
+		{Path: "c/z.go", Status: source.StatusModify},
+	}
+	model := Model{
+		width: 100, height: 24, focus: focusFiles, files: files,
+		expanded: map[string]bool{},
+	}
+	if len(model.fileListRows()) != 3 {
+		t.Fatalf("start collapsed: %+v", model.fileListRows())
+	}
+	model.expandFilesToViewport()
+	_, filesH := model.leftSplitHeights()
+	visible := paneListRows(filesH)
+	rows := model.fileListRows()
+	if len(rows) < visible && len(rows) < 6 {
+		// 3 dirs + 3 files when fully open
+		t.Fatalf("expected fill toward viewport=%d got %d rows %+v", visible, len(rows), rows)
+	}
+	if !model.expanded[pathGroupKey("files", "a")] {
+		t.Fatalf("should expand top folders: %+v", model.expanded)
+	}
+}
+
+func TestExpandFilesToViewportIgnoresRootFilesForFill(t *testing.T) {
+	files := []source.FileInfo{
+		{Path: "root1.go", Status: source.StatusModify},
+		{Path: "root2.go", Status: source.StatusModify},
+		{Path: "root3.go", Status: source.StatusModify},
+		{Path: "root4.go", Status: source.StatusModify},
+		{Path: "root5.go", Status: source.StatusModify},
+		{Path: "a/x.go", Status: source.StatusModify},
+		{Path: "b/y.go", Status: source.StatusModify},
+	}
+	// height 19 → files pane ~5 visible rows; collapsed = 2 dirs + 5 roots.
+	// Old fill used len(rows) and would stop without opening folders.
+	model := Model{
+		width: 100, height: 19, focus: focusFiles, files: files,
+		expanded: map[string]bool{},
+	}
+	_, filesH := model.leftSplitHeights()
+	visible := paneListRows(filesH)
+	collapsed := len(model.fileListRows())
+	if collapsed < visible || rowsBeforeRootFiles(model.fileListRows()) >= visible {
+		t.Fatalf("fixture: collapsed=%d beforeRoot=%d visible=%d", collapsed, rowsBeforeRootFiles(model.fileListRows()), visible)
+	}
+	model.expandFilesToViewport()
+	if !model.expanded[pathGroupKey("files", "a")] {
+		t.Fatalf("should expand folders despite root files: %+v rows=%+v", model.expanded, model.fileListRows())
+	}
+}
+
 func TestFileListRowsCollapsedByDefault(t *testing.T) {
 	files := []source.FileInfo{
 		{Path: "pkg/ui/a.go", Status: source.StatusModify},

@@ -47,6 +47,27 @@ func TestFilesPaneTitleCounter(t *testing.T) {
 	}
 }
 
+func TestFilesPaneTitleCounterUsesDisplayOrder(t *testing.T) {
+	// Git index 0 is zzz.go but display order puts a/one.go first.
+	model := Model{
+		files: []source.FileInfo{
+			{Path: "zzz.go", Status: source.StatusModify},
+			{Path: "a/one.go", Status: source.StatusModify},
+			{Path: "b/x.go", Status: source.StatusModify},
+		},
+		fileIdx: 1, // a/one.go → display position 1
+	}
+	title := model.filesPaneTitle(40)
+	if !strings.HasSuffix(title, "1/3") {
+		t.Fatalf("counter=%q want 1/3 for first display file", title)
+	}
+	model.fileIdx = 0 // zzz.go → last in display order
+	title = model.filesPaneTitle(40)
+	if !strings.HasSuffix(title, "3/3") {
+		t.Fatalf("counter=%q want 3/3 for last display file", title)
+	}
+}
+
 func TestDiffPaneTitleShowsOffsetMarker(t *testing.T) {
 	model := Model{
 		files: []source.FileInfo{{Path: "a.go"}}, fileIdx: 0, rightOffset: 12,
