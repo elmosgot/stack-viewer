@@ -96,5 +96,9 @@ func loadWorktreeBodies(repo string, entry Entry, info FileInfo) (FileBodies, er
 	if base == "" {
 		base = worktreeBase(repo, entry.ID)
 	}
-	return loadRangeBodies(entry.ID, base, "HEAD", info)
+	mergeBase, err := gitOutput(entry.ID, "merge-base", base, "HEAD")
+	if err != nil {
+		return loadRangeBodies(entry.ID, base, "HEAD", info)
+	}
+	return loadRangeBodies(entry.ID, strings.TrimSpace(mergeBase), "HEAD", info)
 }

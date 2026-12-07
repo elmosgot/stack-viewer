@@ -24,6 +24,10 @@ func ListFiles(repo string, entry Entry) ([]FileInfo, error) {
 	if !entry.Available {
 		return nil, fmt.Errorf("%s unavailable: %s", entry.Label, entry.Reason)
 	}
+	var (
+		files []FileInfo
+		err   error
+	)
 	switch entry.Kind {
 	case KindWorking:
 		return listWorkingFiles(repo)
@@ -32,14 +36,18 @@ func ListFiles(repo string, entry Entry) ([]FileInfo, error) {
 	case KindStash:
 		return listStashFiles(repo, entry.ID)
 	case KindWorktree:
-		return listWorktreeFiles(repo, entry)
+		files, err = listWorktreeFiles(repo, entry)
 	case KindBranch:
-		return listBranchFiles(repo, entry.ID, entry.Base)
+		files, err = listBranchFiles(repo, entry.ID, entry.Base)
 	case KindPR:
-		return listPRFiles(repo, entry.ID)
+		files, err = listPRFiles(repo, entry.ID)
 	case KindCommits:
-		return listCommitFiles(repo, entry.ID)
+		files, err = listCommitFiles(repo, entry.ID)
 	default:
 		return nil, fmt.Errorf("unknown source kind %q", entry.Kind)
 	}
+	if err != nil {
+		return nil, err
+	}
+	return filterTextChanges(repo, entry, files)
 }
