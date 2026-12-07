@@ -32,8 +32,8 @@ func TestBuildFileListRowsUntrackedSectionExpanded(t *testing.T) {
 		{Path: "pkg/b.go", Status: source.StatusUntracked},
 	}
 	expanded := map[string]bool{
-		pathGroupKey(filesTrackedScope, "src"): true,
-		filesUntrackedKey:                     true,
+		pathGroupKey(filesTrackedScope, "src"):   true,
+		filesUntrackedKey:                        true,
 		pathGroupKey(filesUntrackedScope, "pkg"): true,
 	}
 	rows := buildFileListRows(files, expanded, false)
@@ -200,7 +200,7 @@ func TestBuildFileListRowsNestedFoldersBeforeFiles(t *testing.T) {
 	assertRow(6, fileListFile, "", 3, 5)
 	assertRow(7, fileListDir, "__mocks__", 2, 0)
 	assertRow(8, fileListFile, "", 3, 4)
-	assertRow(9, fileListFile, "", 2, 1) // index.ts after subfolders
+	assertRow(9, fileListFile, "", 2, 1)  // index.ts after subfolders
 	assertRow(10, fileListFile, "", 1, 0) // app.js under assets/js
 	if len(rows) != 11 {
 		t.Fatalf("len=%d want 11 %+v", len(rows), rows)

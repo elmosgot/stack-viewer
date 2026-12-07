@@ -22,6 +22,7 @@ func (model Model) View() string {
 	help := helpStyle.Render(helpLine())
 	frame := lipgloss.JoinVertical(lipgloss.Left, header, body, footer, help)
 	framed := padFrame(frame, model.width, model.height)
+	framed = model.applySelectionHighlight(framed)
 	if model.legendActive {
 		return model.renderLegendOverlay(framed)
 	}
@@ -84,8 +85,8 @@ func formatAppHeader(repo, selected string, width int) string {
 func helpLine() string {
 	return "↑↓ move/scroll · tab focus · →/← expand · +/- resize · b link · c commits · " +
 		"n/p block · e expand · u view · w whitespace · ]/[ file · f filter/find · " +
-		"</> find · m moved · o open large · esc back · g goto/PR · F1 local · F2 current · " +
-		"i legend · r refresh · q quit"
+		"</> find · m moved · o open large · drag select · y copy · esc back · g goto/PR · " +
+		"F1 local · F2 current · i legend · r refresh · q quit"
 }
 
 func padFrame(frame string, width, height int) string {

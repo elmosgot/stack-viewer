@@ -109,7 +109,7 @@ func TestMouseColumnDragWinsAtCorner(t *testing.T) {
 func TestMouseDragResizesDiffHalf(t *testing.T) {
 	model := Model{
 		width: 100, height: 24, focus: focusDiff,
-		files: []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
+		files:   []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
 		fileIdx: 0,
 	}
 	divX := model.diffHalfDividerX()
@@ -139,7 +139,7 @@ func TestMouseDragResizesDiffHalf(t *testing.T) {
 func TestMouseDiffSplitHitUsesLineNrStrip(t *testing.T) {
 	model := Model{
 		width: 100, height: 24, focus: focusDiff,
-		files: []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
+		files:   []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
 		fileIdx: 0,
 	}
 	divX := model.diffHalfDividerX()
@@ -162,7 +162,7 @@ func TestMouseDiffSplitHitUsesLineNrStrip(t *testing.T) {
 func TestMouseCtrlDragSnapsDiffHalfToCenter(t *testing.T) {
 	model := Model{
 		width: 100, height: 24, focus: focusDiff,
-		files: []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
+		files:   []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
 		fileIdx: 0, diffLeftHalf: 55,
 	}
 	divX := model.diffHalfDividerX()

@@ -85,6 +85,7 @@ type Model struct {
 	draggingDiffSplit    bool // mouse drag on Diff old/new divider
 	legendActive         bool
 	legendScroll         int
+	selection            textSelection
 }
 
 // New creates a model for repo.

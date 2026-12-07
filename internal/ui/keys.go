@@ -21,6 +21,13 @@ func (model Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model.onCommitPickerKey(msg)
 	}
 	key := msg.String()
+	if key == keyEsc && model.hasSelection() {
+		model.clearSelection()
+		return model, nil
+	}
+	if key == "y" && model.hasSelection() {
+		return model.copySelection()
+	}
 	if jump, ok := jumpFromKey(key); ok {
 		return model.applyJumpKey(jump)
 	}
@@ -208,6 +215,7 @@ func (model Model) onUnifiedKey() (tea.Model, tea.Cmd) {
 	}
 	scroll := model.diffScroll
 	model.viewMode = model.viewMode.next()
+	model.clearSelection()
 	model.rightOffset = 0 // side desync only applies to side-by-side
 	displayLen := len(model.diffDisplay())
 	model.diffScroll = clampScroll(scroll, displayLen, model.diffVisibleRows())

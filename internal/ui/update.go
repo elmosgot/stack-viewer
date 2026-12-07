@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"strconv"
+
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -19,8 +21,12 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		model.width = msg.Width
 		model.height = msg.Height
+		model.clearSelection()
 		model.syncAllScroll()
 		model = model.scrollDiff(0)
+		return model, nil
+	case copiedMsg:
+		model.status = "copied " + strconv.Itoa(msg.n) + " chars"
 		return model, nil
 	case spinner.TickMsg:
 		var cmd tea.Cmd

@@ -1,11 +1,11 @@
 package ui
 
 const (
-	minLeftWidth    = 16
-	minRightWidth   = 24
-	defaultMaxLeft  = 30
-	leftResizeStep  = 2
-	splitDragSlop   = 1
+	minLeftWidth     = 16
+	minRightWidth    = 24
+	defaultMaxLeft   = 30
+	leftResizeStep   = 2
+	splitDragSlop    = 1
 	minSourcesHeight = 4
 	minFilesHeight   = 4
 	diffSplitSnap    = 3

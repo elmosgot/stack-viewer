@@ -28,6 +28,11 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			model.draggingSourcesSplit = false
 			return model, nil
 		}
+		if model.selection.dragging {
+			model.selection.dragging = false
+			model.selection.active = true
+			return model.copySelection()
+		}
 		return model, nil
 	case tea.MouseActionMotion:
 		if model.draggingSplit {
@@ -39,20 +44,46 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		if model.draggingSourcesSplit {
 			return model.setSourcesHeight(msg.Y - 1), nil
 		}
+		if model.selection.dragging {
+			hit := model.hitTest(msg.X, msg.Y)
+			if hit.ok && hit.region == model.selection.region {
+				model.selection.bRow = hit.row
+				model.selection.bCol = hit.col
+				model.selection.active = true
+			}
+			return model, nil
+		}
 		return model, nil
 	case tea.MouseActionPress:
 		if msg.Button == tea.MouseButtonLeft {
 			if absInt(msg.X-leftW) <= splitDragSlop {
+				model.clearSelection()
 				model.draggingSplit = true
 				return model.setLeftWidth(msg.X), nil
 			}
 			if model.canDragDiffSplit() && model.inDiffLineNrHit(msg.X) {
+				model.clearSelection()
 				model.draggingDiffSplit = true
 				return model.setDiffLeftHalfFromX(msg.X, msg.Ctrl), nil
 			}
 			if msg.X < leftW && absInt(msg.Y-model.sourcesFilesDividerY()) <= splitDragSlop {
+				model.clearSelection()
 				model.draggingSourcesSplit = true
 				return model.setSourcesHeight(msg.Y - 1), nil
+			}
+			hit := model.hitTest(msg.X, msg.Y)
+			if !hit.ok {
+				model.clearSelection()
+				return model, nil
+			}
+			model.selection = textSelection{
+				active:   true,
+				dragging: true,
+				region:   hit.region,
+				aRow:     hit.row,
+				aCol:     hit.col,
+				bRow:     hit.row,
+				bCol:     hit.col,
 			}
 			return model, nil
 		}
