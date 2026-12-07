@@ -49,3 +49,60 @@ func TestFormatDisplayUnifiedPaintsStacked(t *testing.T) {
 		t.Fatalf("out=%q", plain)
 	}
 }
+
+func TestFormatDisplayUnifiedWordDiffKeepsBackgrounds(t *testing.T) {
+	forceColorProfile(t)
+	display := ExpandUnified([]DisplayRow{{
+		Kind: displayKindRow,
+		Row: Row{
+			Left: []Segment{
+				{Kind: KindUnchanged, Text: "const "},
+				{Kind: KindRemoved, Text: "old"},
+			},
+			Right: []Segment{
+				{Kind: KindUnchanged, Text: "const "},
+				{Kind: KindAdded, Text: "new"},
+			},
+			LeftLine:  1,
+			RightLine: 1,
+		},
+	}})
+	out := FormatDisplayUnified(display, 80, 1, 1, "file.ts", 0, -1, -1, "", -1, 0)
+	if !strings.Contains(out, removedStyle.Render("old")) {
+		t.Fatalf("word-diff should keep remove background: %q", out)
+	}
+	if !strings.Contains(out, addedStyle.Render("new")) {
+		t.Fatalf("word-diff should keep add background: %q", out)
+	}
+}
+
+func TestFormatDisplayUnifiedWholeLineUsesChroma(t *testing.T) {
+	forceColorProfile(t)
+	display := ExpandUnified([]DisplayRow{{
+		Kind: displayKindRow,
+		Row: Row{
+			Left:      []Segment{{Kind: KindRemoved, Text: "oldFn()"}},
+			Right:     []Segment{{Kind: KindAdded, Text: "newFn()"}},
+			LeftLine:  1,
+			RightLine: 1,
+		},
+	}})
+	out := FormatDisplayUnified(display, 80, 1, 1, "main.go", 0, -1, -1, "", -1, 0)
+	if strings.Contains(out, removedStyle.Render("oldFn()")) {
+		t.Fatalf("whole removed line should not use remove background: %q", out)
+	}
+	if strings.Contains(out, addedStyle.Render("newFn()")) {
+		t.Fatalf("whole added line should not use add background: %q", out)
+	}
+	if !strings.Contains(out, removedGutterStyle.Render(" − ")) {
+		t.Fatalf("missing colored remove gutter: %q", out)
+	}
+	if !strings.Contains(out, addedGutterStyle.Render(" + ")) {
+		t.Fatalf("missing colored add gutter: %q", out)
+	}
+	wantLeft := highlightPlain("oldFn()", "go")
+	wantRight := highlightPlain("newFn()", "go")
+	if !strings.Contains(out, wantLeft) || !strings.Contains(out, wantRight) {
+		t.Fatalf("expected chroma code, out=%q left=%q right=%q", out, wantLeft, wantRight)
+	}
+}

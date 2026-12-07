@@ -45,16 +45,18 @@ func paintUnifiedRow(
 	nums := advanceLineNumbers(item.Row, oldLine, newLine)
 	switch item.Unified {
 	case UnifiedRemoved:
+		mode := sideMode(item.Row.Left, KindRemoved, paintModeDeletedFile, paintModeDiff)
 		line := paintUnifiedHalf(
 			item.Row.Left, nums.oldNum, "−", codeW, language,
-			paintModeDeletedFile, KindRemoved, cursor, query, current,
+			mode, KindRemoved, cursor, query, current,
 			item.Row.MovedLeft, item.Row.FuzzyLeft, "«", colOffset,
 		)
 		return line, nums.nextOld, nums.nextNew
 	case UnifiedAdded:
+		mode := sideMode(item.Row.Right, KindAdded, paintModeAddedFile, paintModeDiff)
 		line := paintUnifiedHalf(
 			item.Row.Right, nums.newNum, "+", codeW, language,
-			paintModeAddedFile, KindAdded, cursor, query, current,
+			mode, KindAdded, cursor, query, current,
 			item.Row.MovedRight, item.Row.FuzzyRight, "»", colOffset,
 		)
 		return line, nums.nextOld, nums.nextNew
