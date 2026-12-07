@@ -107,38 +107,19 @@ func (model Model) selectRemoteRef(remote string, ref source.RemoteRef) (tea.Mod
 
 func revealBranch(model *Model, branch string) {
 	model.expanded[branchesGroupKey] = true
-	top := topLevelAncestor(model.stack.Nodes, branch)
-	if top == "" {
-		top = branch
-	}
-	switch {
-	case strings.HasPrefix(top, prefixFeature):
-		model.expanded[prefixGroupKey("branches", prefixFeature)] = true
-	case strings.HasPrefix(top, prefixZooid):
-		model.expanded[prefixGroupKey("branches", prefixZooid)] = true
-	}
+	revealPathPrefixes(model, "branches", branch)
 }
 
 func revealRemoteRef(model *Model, remote, name string) {
 	model.expanded[remoteGroupKey(remote)] = true
-	switch {
-	case strings.HasPrefix(name, prefixFeature):
-		model.expanded[prefixGroupKey("remote:"+remote, prefixFeature)] = true
-	case strings.HasPrefix(name, prefixZooid):
-		model.expanded[prefixGroupKey("remote:"+remote, prefixZooid)] = true
-	}
+	revealPathPrefixes(model, "remote:"+remote, name)
 }
 
-func topLevelAncestor(nodes []*source.StackNode, name string) string {
-	for _, node := range nodes {
-		if node == nil || node.OrphanPR || node.OrphanWT {
-			continue
-		}
-		if node.Branch == name || findStackNode(node.Children, name) != nil {
-			return node.Branch
-		}
+func revealPathPrefixes(model *Model, scope, name string) {
+	parts := splitPathSegments(name)
+	for i := 1; i < len(parts); i++ {
+		model.expanded[pathGroupKey(scope, strings.Join(parts[:i], "/"))] = true
 	}
-	return ""
 }
 
 func findRemoteRef(groups []source.RemoteGroup, head string) (remote string, ref source.RemoteRef, ok bool) {

@@ -1,9 +1,12 @@
 package ui
 
+import "strings"
+
 func keepAncestors(rows []sourceRow) []sourceRow {
 	keep := make([]bool, len(rows))
 	markMatches(rows, keep)
-	markHeaderAncestors(rows, keep)
+	markPathHeaderAncestors(rows, keep)
+	markSectionAncestors(rows, keep)
 	out := make([]sourceRow, 0, len(rows))
 	for i, row := range rows {
 		if keep[i] {
@@ -32,13 +35,17 @@ func markMatches(rows []sourceRow, keep []bool) {
 	}
 }
 
-func markHeaderAncestors(rows []sourceRow, keep []bool) {
+// markPathHeaderAncestors keeps muted path headers that wrap a kept leaf.
+func markPathHeaderAncestors(rows []sourceRow, keep []bool) {
 	for i, row := range rows {
 		if row.selectable {
 			continue
 		}
 		for j := i + 1; j < len(rows); j++ {
-			if rows[j].indent == 0 {
+			if rows[j].indent <= row.indent && rows[j].expandable {
+				break
+			}
+			if rows[j].indent <= row.indent && !rows[j].selectable {
 				break
 			}
 			if keep[j] && rows[j].indent > row.indent {
@@ -47,4 +54,26 @@ func markHeaderAncestors(rows []sourceRow, keep []bool) {
 			}
 		}
 	}
+}
+
+// markSectionAncestors keeps top section headers that contain kept rows.
+func markSectionAncestors(rows []sourceRow, keep []bool) {
+	for i, row := range rows {
+		if !isTopSectionKey(row.nodeKey) {
+			continue
+		}
+		for j := i + 1; j < len(rows); j++ {
+			if isTopSectionKey(rows[j].nodeKey) {
+				break
+			}
+			if keep[j] {
+				keep[i] = true
+				break
+			}
+		}
+	}
+}
+
+func isTopSectionKey(key string) bool {
+	return strings.HasPrefix(key, "group:") && !strings.HasPrefix(key, "group:path:")
 }

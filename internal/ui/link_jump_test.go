@@ -61,8 +61,8 @@ func TestJumpLinkedBranchToPR(t *testing.T) {
 			}},
 		},
 		expanded: map[string]bool{
-			branchesGroupKey: true,
-			prefixGroupKey("branches", prefixFeature): true,
+			branchesGroupKey:                    true,
+			pathGroupKey("branches", "feature"): true,
 		},
 		commitSelections: map[string]source.Entry{},
 	}
@@ -106,8 +106,8 @@ func TestJumpLinkedPRToBranch(t *testing.T) {
 	}
 	got, cmd := model.jumpLinked()
 	m := got.(Model)
-	if !m.expanded[branchesGroupKey] || !m.expanded[prefixGroupKey("branches", prefixFeature)] {
-		t.Fatalf("should reveal branch groups: %+v", m.expanded)
+	if !m.expanded[branchesGroupKey] || !m.expanded[pathGroupKey("branches", "feature")] {
+		t.Fatalf("should reveal branches path: %+v", m.expanded)
 	}
 	if m.selectedEntry().Kind != source.KindBranch || m.selectedEntry().ID != "feature/demo" {
 		t.Fatalf("entry=%+v rows=%v", m.selectedEntry(), labels(m.sourceRows()))
@@ -146,8 +146,8 @@ func TestJumpLinkedPRToRemote(t *testing.T) {
 	got, cmd := model.jumpLinked()
 	m := got.(Model)
 	if !m.expanded[remoteGroupKey("origin")] ||
-		!m.expanded[prefixGroupKey("remote:origin", prefixFeature)] {
-		t.Fatalf("should reveal remote groups: %+v", m.expanded)
+		!m.expanded[pathGroupKey("remote:origin", "feature")] {
+		t.Fatalf("should reveal origin path: %+v", m.expanded)
 	}
 	if m.selectedEntry().ID != "origin/feature/remote-only" {
 		t.Fatalf("entry=%+v", m.selectedEntry())

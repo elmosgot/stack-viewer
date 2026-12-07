@@ -97,9 +97,9 @@ func TestSelectedSourceLabelUsesNodeKey(t *testing.T) {
 			Nodes: []*source.StackNode{{Branch: "feature/demo", Parent: "main"}},
 		},
 		expanded: map[string]bool{
-			localGroupKey:    true,
-			branchesGroupKey: true,
-			prefixGroupKey("branches", prefixFeature): true,
+			localGroupKey:                       true,
+			branchesGroupKey:                    true,
+			pathGroupKey("branches", "feature"): true,
 		},
 		commitSelections: map[string]source.Entry{},
 		entryIdx:         1,

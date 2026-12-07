@@ -2,83 +2,23 @@ package ui
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
-func (model Model) prefixGroupRows(prefix string, nodes []*source.StackNode) []sourceRow {
-	if len(nodes) == 0 {
-		return nil
-	}
-	childRows := make([]sourceRow, 0)
-	for _, node := range nodes {
-		childRows = append(childRows, model.flattenNode(node, 2, prefix)...)
-	}
-	if len(childRows) == 0 {
-		return nil
-	}
-	return model.collapsibleRows(prefixGroupKey("branches", prefix), prefix, 1, childRows)
-}
-
-func displayBranchLabel(branch, stripPrefix string) string {
-	if stripPrefix == "" {
-		return branch
-	}
-	if strings.HasPrefix(branch, stripPrefix) {
-		rest := strings.TrimPrefix(branch, stripPrefix)
-		if rest != "" {
-			return rest
-		}
-	}
-	return branch
-}
-
-func (model Model) flattenNode(node *source.StackNode, indent int, stripPrefix string) []sourceRow {
+func (model Model) branchLeafRows(node *source.StackNode, indent int) []sourceRow {
 	if node == nil {
 		return nil
 	}
-	label := displayBranchLabel(node.Branch, stripPrefix)
-	badges := nodeBadges(node)
-	match := model.sourceFilter == "" ||
-		containsFold(node.Branch, model.sourceFilter) ||
-		containsFold(label, model.sourceFilter) ||
-		containsFold(badgesText(badges), model.sourceFilter)
-	childRows := make([]sourceRow, 0)
-	for _, child := range node.Children {
-		if stripPrefix == "" && prefixOwned(child) {
-			continue
-		}
-		childRows = append(childRows, model.flattenNode(child, indent+1, stripPrefix)...)
-	}
-	if !match && len(childRows) == 0 {
-		return nil
-	}
-
-	var rows []sourceRow
 	entry := source.BranchEntry(node, model.stack.Root)
-	if node.OrphanPR && node.PR != nil {
-		entry = source.Entry{
-			Kind: source.KindPR, ID: fmt.Sprintf("%d", node.PR.Number),
-			Label: node.Branch, Available: true, PR: node.PR,
-		}
-	}
-	if node.OrphanWT {
-		entry = source.Entry{
-			Kind: source.KindWorktree, ID: node.WorktreePath,
-			Label: node.Branch, Available: true,
-			Base: source.WorktreeBaseForNode(node, model.stack.Root),
-		}
-	}
-	rows = append(rows, sourceRow{
-		label: label, badges: badges, indent: indent,
+	rows := []sourceRow{{
+		label: filePathBase(node.Branch), badges: nodeBadges(node), indent: indent,
 		selectable: true, entry: entry, nodeKey: node.Branch,
-		expandable: !node.OrphanPR && !node.OrphanWT,
-	})
+		expandable: true,
+	}}
 	if model.expanded[node.Branch] {
 		rows = append(rows, model.variantRows(node, indent+1)...)
 	}
-	rows = append(rows, childRows...)
 	return rows
 }
 

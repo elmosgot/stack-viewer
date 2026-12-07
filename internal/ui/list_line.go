@@ -61,34 +61,34 @@ func sourceListLine(state rowState, label string, badges []badge, width int) str
 	}
 	// Prefer a readable #<nr> + branch prefix over status badges when the
 	// column is narrow; also keeps each row to one visual line.
+	// No fixed gutter: indent-0 section headers align with the pane title.
 	minLabel := 14
-	if minLabel > width-1 {
-		minLabel = width - 1
+	if minLabel > width {
+		minLabel = width
 	}
-	badges = fitBadges(badges, width-1-minLabel)
+	badges = fitBadges(badges, width-minLabel)
 	badgeW := badgesWidth(badges)
-	labelBudget := width - 1 - badgeW
+	labelBudget := width - badgeW
 	if labelBudget < 1 {
 		labelBudget = 1
 	}
 	text := truncate(label, labelBudget)
-	pad := width - 1 - lipgloss.Width(text) - badgeW
+	pad := width - lipgloss.Width(text) - badgeW
 	if pad < 0 {
 		pad = 0
 	}
 	bg := rowBackground(state)
-	prefix := " "
 	body := text
 	if pad > 0 {
 		body += spaces(pad)
 	}
 	switch state {
 	case rowFocused:
-		return activeStyle.Render(prefix+body) + renderBadges(badges, bg)
+		return activeStyle.Render(body) + renderBadges(badges, bg)
 	case rowSelected:
-		return selectedStyle.Render(prefix+body) + renderBadges(badges, bg)
+		return selectedStyle.Render(body) + renderBadges(badges, bg)
 	default:
-		return prefix + body + renderBadges(badges, bg)
+		return body + renderBadges(badges, bg)
 	}
 }
 

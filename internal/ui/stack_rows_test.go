@@ -73,18 +73,22 @@ func TestSourceFilterKeepsAncestors(t *testing.T) {
 	model := Model{
 		stack: source.Stack{
 			Root: "main",
-			Nodes: []*source.StackNode{{
-				Branch: "feature-a", Parent: "main",
-				Children: []*source.StackNode{{Branch: "feature-b", Parent: "feature-a"}},
-			}},
+			Nodes: []*source.StackNode{
+				{Branch: "feature/keep-me", Parent: "main"},
+				{Branch: "feature/other", Parent: "main"},
+				{Branch: "acceptance", Parent: "main"},
+			},
 		},
 		expanded:         map[string]bool{},
 		commitSelections: map[string]source.Entry{},
-		sourceFilter:     "feature-b",
+		sourceFilter:     "keep-me",
 	}
 	rows := model.sourceRows()
-	if !hasLabel(rows, "feature-a") || !hasLabel(rows, "feature-b") {
+	if !hasLabel(rows, "keep-me") || !hasLabel(rows, "feature/") {
 		t.Fatalf("rows=%v", labels(rows))
+	}
+	if hasLabel(rows, "other") || hasLabel(rows, "acceptance") {
+		t.Fatalf("filter leaked non-matches: %v", labels(rows))
 	}
 	if !hasLabel(rows, branchesGroupLabel) {
 		t.Fatalf("filter should keep branches section: %v", labels(rows))
@@ -148,8 +152,14 @@ func TestSourceRowsTopSections(t *testing.T) {
 	if !hasLabel(rows, "Working tree") || !hasLabel(rows, "acceptance") {
 		t.Fatalf("expanded local/branches missing children: %v", labels(rows))
 	}
+	if !hasLabel(rows, "feature/") {
+		t.Fatalf("path folder under branches missing: %v", labels(rows))
+	}
 	if hasLabel(rows, "demo") {
-		t.Fatalf("feature/ should be collapsed by default: %v", labels(rows))
+		t.Fatalf("path folders should start collapsed: %v", labels(rows))
+	}
+	if rowByLabel(rows, "Working tree").indent != 1 || rowByLabel(rows, "acceptance").indent != 1 {
+		t.Fatalf("section children should be indent 1: %v", labels(rows))
 	}
 	if hasLabel(rows, "orphan-wt") || hasLabel(rows, "#7 x") || hasLabel(rows, "remote-demo") {
 		t.Fatalf("collapsed sections leaked children: %v", labels(rows))
@@ -158,14 +168,14 @@ func TestSourceRowsTopSections(t *testing.T) {
 		t.Fatal("orphan worktree must not appear under branches")
 	}
 
-	model.expanded[prefixGroupKey("branches", prefixFeature)] = true
+	model.expanded[pathGroupKey("branches", "feature")] = true
 	model.expanded[worktreesGroupKey] = true
 	model.expanded[prsGroupKey] = true
 	model.expanded[remoteGroupKey("origin")] = true
-	model.expanded[prefixGroupKey("remote:origin", prefixFeature)] = true
+	model.expanded[pathGroupKey("remote:origin", "feature")] = true
 	rows = model.sourceRows()
 	if !hasLabel(rows, "demo") {
-		t.Fatalf("expanded feature/ missing: %v", labels(rows))
+		t.Fatalf("expanded path folder missing demo: %v", labels(rows))
 	}
 	if !hasLabel(rows, "orphan-wt") || !hasLabel(rows, "feature/demo") {
 		t.Fatalf("worktrees children: %v", labels(rows))
@@ -184,7 +194,7 @@ func TestSourceRowsTopSections(t *testing.T) {
 	}
 }
 
-func TestSourceRowsPrefixGroups(t *testing.T) {
+func TestSourceRowsPathGroups(t *testing.T) {
 	model := Model{
 		stack: source.Stack{
 			Root: "main",
@@ -206,41 +216,39 @@ func TestSourceRowsPrefixGroups(t *testing.T) {
 	if !hasLabel(rows, "acceptance") {
 		t.Fatalf("ungrouped missing: %v", labels(rows))
 	}
-	if !hasLabel(rows, "feature/") || !hasLabel(rows, "zooid/") {
-		t.Fatalf("prefix headers missing: %v", labels(rows))
+	if !hasLabel(rows, "feature/") || !hasLabel(rows, "zooid/abc/") {
+		t.Fatalf("path headers missing: %v", labels(rows))
 	}
 	featHdr := rowByLabel(rows, "feature/")
-	zooidHdr := rowByLabel(rows, "zooid/")
-	if !featHdr.selectable || !featHdr.expandable || featHdr.nodeKey != prefixGroupKey("branches", prefixFeature) {
-		t.Fatalf("feature/ header=%+v", featHdr)
+	if !featHdr.selectable || !featHdr.expandable || featHdr.nodeKey != pathGroupKey("branches", "feature") {
+		t.Fatalf("path header should be expandable: %+v", featHdr)
 	}
-	if hasLabel(rows, "BADM-3058-base") || hasLabel(rows, "abc/s1") {
-		t.Fatalf("prefix groups should be collapsed: %v", labels(rows))
+	if hasLabel(rows, "BADM-3058-base") || hasLabel(rows, "s1") {
+		t.Fatalf("path folders should start collapsed: %v", labels(rows))
 	}
 
-	model.expanded[prefixGroupKey("branches", prefixFeature)] = true
-	model.expanded[prefixGroupKey("branches", prefixZooid)] = true
+	model.expanded[pathGroupKey("branches", "feature")] = true
+	model.expanded[pathGroupKey("branches", "zooid/abc")] = true
 	rows = model.sourceRows()
 	if !hasLabel(rows, "BADM-3058-base") || !hasLabel(rows, "BADM-4031-child") {
-		t.Fatalf("stripped feature labels missing: %v", labels(rows))
+		t.Fatalf("basename leaves missing: %v", labels(rows))
 	}
-	if !hasLabel(rows, "abc/s1") {
-		t.Fatalf("stripped zooid label missing: %v", labels(rows))
+	if !hasLabel(rows, "s1") {
+		t.Fatalf("nested basename missing: %v", labels(rows))
 	}
 	if hasLabel(rows, "feature/BADM-3058-base") || hasLabel(rows, "zooid/abc/s1") {
-		t.Fatalf("full prefixed labels should be stripped: %v", labels(rows))
+		t.Fatalf("full path labels should be stripped: %v", labels(rows))
 	}
 
 	acc := rowByLabel(rows, "acceptance")
-	featHdr = rowByLabel(rows, "feature/")
 	feat := rowByLabel(rows, "BADM-3058-base")
 	child := rowByLabel(rows, "BADM-4031-child")
-	zooidHdr = rowByLabel(rows, "zooid/")
-	if acc.indent != 1 || featHdr.indent != 1 || zooidHdr.indent != 1 {
-		t.Fatalf("header/ungrouped indents: acc=%d featHdr=%d zooidHdr=%d", acc.indent, featHdr.indent, zooidHdr.indent)
+	featHdr = rowByLabel(rows, "feature/")
+	if acc.indent != 1 || featHdr.indent != 1 {
+		t.Fatalf("under-section depth: acc=%d featHdr=%d", acc.indent, featHdr.indent)
 	}
-	if feat.indent != 2 || child.indent != 3 {
-		t.Fatalf("grouped nest indents: feat=%d child=%d", feat.indent, child.indent)
+	if feat.indent != 2 || child.indent != 2 {
+		t.Fatalf("leaves under feature/ should be siblings: feat=%d child=%d", feat.indent, child.indent)
 	}
 	if feat.nodeKey != "feature/BADM-3058-base" || child.nodeKey != "feature/BADM-4031-child" {
 		t.Fatalf("nodeKeys=%q %q", feat.nodeKey, child.nodeKey)
@@ -248,12 +256,12 @@ func TestSourceRowsPrefixGroups(t *testing.T) {
 	if indexOfLabel(rows, "acceptance") > indexOfLabel(rows, "feature/") {
 		t.Fatal("ungrouped should precede feature/ group")
 	}
-	if indexOfLabel(rows, "feature/") > indexOfLabel(rows, "zooid/") {
-		t.Fatal("feature/ should precede zooid/")
+	if indexOfLabel(rows, "feature/") > indexOfLabel(rows, "zooid/abc/") {
+		t.Fatal("feature/ should precede zooid/abc/")
 	}
 }
 
-func TestPrefixGroupLiftsBranchesOutOfAcceptance(t *testing.T) {
+func TestSourceRowsPathGroupsFlatUnderSharedPrefix(t *testing.T) {
 	story := "feature/BADM-3058-3-document"
 	sub := "feature/BADM-3058-BADM-4031-support-put-method"
 	model := Model{
@@ -270,9 +278,9 @@ func TestPrefixGroupLiftsBranchesOutOfAcceptance(t *testing.T) {
 			}},
 		},
 		expanded: map[string]bool{
-			localGroupKey:    true,
-			branchesGroupKey: true,
-			prefixGroupKey("branches", prefixFeature): true,
+			localGroupKey:                       true,
+			branchesGroupKey:                    true,
+			pathGroupKey("branches", "feature"): true,
 		},
 		commitSelections: map[string]source.Entry{},
 	}
@@ -283,16 +291,13 @@ func TestPrefixGroupLiftsBranchesOutOfAcceptance(t *testing.T) {
 	storyRow := rowByLabel(rows, "BADM-3058-3-document")
 	subRow := rowByLabel(rows, "BADM-3058-BADM-4031-support-put-method")
 	if storyRow.nodeKey != story || subRow.nodeKey != sub {
-		t.Fatalf("missing grouped story rows: %v", labels(rows))
+		t.Fatalf("missing path-grouped story rows: %v", labels(rows))
 	}
-	if storyRow.indent != 2 || subRow.indent != storyRow.indent+1 {
-		t.Fatalf("story indent=%d sub indent=%d", storyRow.indent, subRow.indent)
+	if storyRow.indent != 2 || subRow.indent != 2 {
+		t.Fatalf("story indent=%d sub indent=%d want both 2", storyRow.indent, subRow.indent)
 	}
 	if indexOfLabel(rows, "BADM-3058-3-document") < indexOfLabel(rows, "feature/") {
 		t.Fatal("story should sit under the feature/ header")
-	}
-	if subRow.indent != 3 {
-		t.Fatalf("sub indent=%d want 3", subRow.indent)
 	}
 	seen := 0
 	for _, row := range rows {
@@ -302,6 +307,34 @@ func TestPrefixGroupLiftsBranchesOutOfAcceptance(t *testing.T) {
 	}
 	if seen != 1 {
 		t.Fatalf("story rendered %d times", seen)
+	}
+}
+
+func TestPathFolderToggleExpand(t *testing.T) {
+	model := Model{
+		width: 80, height: 24, focus: focusSources,
+		stack: source.Stack{
+			Root: "main",
+			Nodes: []*source.StackNode{
+				{Branch: "feature/demo", Parent: "main"},
+			},
+		},
+		expanded:         defaultSectionExpanded(),
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	model.entryIdx = indexOfLabel(rows, "feature/")
+	if model.entryIdx < 0 {
+		t.Fatalf("feature/ missing: %v", labels(rows))
+	}
+	next, _ := model.toggleExpand()
+	got := next.(Model)
+	if !got.expanded[pathGroupKey("branches", "feature")] {
+		t.Fatal("feature/ should expand")
+	}
+	rows = got.sourceRows()
+	if !hasLabel(rows, "demo") {
+		t.Fatalf("expanded folder missing leaf: %v", labels(rows))
 	}
 }
 

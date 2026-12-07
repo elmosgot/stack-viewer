@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"strings"
+	"sort"
 
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
@@ -37,9 +37,6 @@ func remoteGroupKey(name string) string {
 }
 
 const (
-	prefixFeature = "feature/"
-	prefixZooid   = "zooid/"
-
 	localGroupKey       = "group:local"
 	localGroupLabel     = "local"
 	branchesGroupKey    = "group:branches"
@@ -49,10 +46,6 @@ const (
 	prsGroupKey         = "group:prs"
 	prsGroupLabel       = "pull requests"
 )
-
-func prefixGroupKey(scope, prefix string) string {
-	return "group:prefix:" + scope + ":" + prefix
-}
 
 func (model Model) sectionRows(key, label string, children []sourceRow) []sourceRow {
 	return model.collapsibleRows(key, label, 0, children)
@@ -89,102 +82,129 @@ func (model Model) localChildRows() []sourceRow {
 }
 
 func (model Model) groupedBranchRows() []sourceRow {
-	var other []*source.StackNode
-	for _, node := range model.stack.Nodes {
-		if node == nil || node.OrphanPR || node.OrphanWT {
-			continue
+	nodes := collectBranchNodes(model.stack.Nodes)
+	sort.SliceStable(nodes, func(i, j int) bool {
+		return nodes[i].Branch < nodes[j].Branch
+	})
+	filtered := make([]*source.StackNode, 0, len(nodes))
+	for _, node := range nodes {
+		if model.branchMatchesFilter(node) {
+			filtered = append(filtered, node)
 		}
-		if prefixOwned(node) {
-			continue
-		}
-		other = append(other, node)
 	}
-	rows := make([]sourceRow, 0, len(model.stack.Nodes)+2)
-	for _, node := range other {
-		rows = append(rows, model.flattenNode(node, 1, "")...)
-	}
-	rows = append(rows, model.prefixGroupRows(prefixFeature, model.prefixRoots(prefixFeature))...)
-	rows = append(rows, model.prefixGroupRows(prefixZooid, model.prefixRoots(prefixZooid))...)
-	return rows
+	return model.pathGroupedNodeRows(filtered)
 }
 
-// prefixRoots lists branches that belong in a prefix group and whose parent
-// is outside that group, so a story nests its subtasks without also hanging
-// the whole story under acceptance/develop.
-func (model Model) prefixRoots(prefix string) []*source.StackNode {
-	var roots []*source.StackNode
+func collectBranchNodes(nodes []*source.StackNode) []*source.StackNode {
+	out := make([]*source.StackNode, 0)
 	var walk func([]*source.StackNode)
-	walk = func(nodes []*source.StackNode) {
-		for _, node := range nodes {
+	walk = func(list []*source.StackNode) {
+		for _, node := range list {
 			if node == nil || node.OrphanPR || node.OrphanWT {
 				continue
 			}
-			if strings.HasPrefix(node.Branch, prefix) {
-				if !strings.HasPrefix(node.Parent, prefix) {
-					roots = append(roots, node)
-				}
-				continue
-			}
+			out = append(out, node)
 			walk(node.Children)
 		}
 	}
-	walk(model.stack.Nodes)
-	return roots
+	walk(nodes)
+	return out
 }
 
-func prefixOwned(node *source.StackNode) bool {
-	if node == nil {
-		return false
+func (model Model) branchMatchesFilter(node *source.StackNode) bool {
+	if model.sourceFilter == "" {
+		return true
 	}
-	return strings.HasPrefix(node.Branch, prefixFeature) || strings.HasPrefix(node.Branch, prefixZooid)
+	label := filePathBase(node.Branch)
+	return containsFold(node.Branch, model.sourceFilter) ||
+		containsFold(label, model.sourceFilter) ||
+		containsFold(badgesText(nodeBadges(node)), model.sourceFilter)
+}
+
+func pathGroupKey(scope, fullDir string) string {
+	return "group:path:" + scope + ":" + fullDir
+}
+
+func (model Model) pathGroupedNodeRows(nodes []*source.StackNode) []sourceRow {
+	paths := make([]string, len(nodes))
+	for i, node := range nodes {
+		paths[i] = node.Branch
+	}
+	return model.emitPathGroupedRows("branches", buildPathListRows(paths), 1, func(idx, depth int) []sourceRow {
+		return model.branchLeafRows(nodes[idx], depth)
+	})
+}
+
+// emitPathGroupedRows turns flat path-list rows into collapsible folder headers.
+// baseDepth is the indent under the parent section (typically 1).
+func (model Model) emitPathGroupedRows(
+	scope string,
+	grouped []pathListRow,
+	baseDepth int,
+	leafFn func(pathIdx, depth int) []sourceRow,
+) []sourceRow {
+	rows := make([]sourceRow, 0, len(grouped))
+	for i := 0; i < len(grouped); {
+		item := grouped[i]
+		depth := item.depth + baseDepth
+		if item.kind == pathListLeaf {
+			rows = append(rows, leafFn(item.pathIdx, depth)...)
+			i++
+			continue
+		}
+		if item.dir == "" {
+			i++
+			continue
+		}
+		j := i + 1
+		for j < len(grouped) && grouped[j].depth > item.depth {
+			j++
+		}
+		childRows := model.emitPathGroupedRows(scope, grouped[i+1:j], baseDepth, leafFn)
+		rows = append(rows, model.collapsibleRows(
+			pathGroupKey(scope, item.full), item.dir+"/", depth, childRows,
+		)...)
+		i = j
+	}
+	return rows
 }
 
 func (model Model) remoteChildRows(group source.RemoteGroup) []sourceRow {
-	var other, feature, zooid []source.RemoteRef
-	for _, ref := range group.Refs {
-		switch {
-		case strings.HasPrefix(ref.Name, prefixFeature):
-			feature = append(feature, ref)
-		case strings.HasPrefix(ref.Name, prefixZooid):
-			zooid = append(zooid, ref)
-		default:
-			other = append(other, ref)
-		}
-	}
-	rows := make([]sourceRow, 0, len(group.Refs)+2)
-	rows = append(rows, model.remoteRefRows(other, group.Base, 1, "")...)
-	rows = append(rows, model.remotePrefixRows(group.Name, prefixFeature, feature, group.Base)...)
-	rows = append(rows, model.remotePrefixRows(group.Name, prefixZooid, zooid, group.Base)...)
-	return rows
-}
-
-func (model Model) remotePrefixRows(remote, prefix string, refs []source.RemoteRef, base string) []sourceRow {
-	if len(refs) == 0 {
-		return nil
-	}
-	childRows := model.remoteRefRows(refs, base, 2, prefix)
-	if len(childRows) == 0 {
-		return nil
-	}
-	return model.collapsibleRows(prefixGroupKey("remote:"+remote, prefix), prefix, 1, childRows)
-}
-
-func (model Model) remoteRefRows(refs []source.RemoteRef, base string, indent int, stripPrefix string) []sourceRow {
-	rows := make([]sourceRow, 0, len(refs))
+	refs := append([]source.RemoteRef(nil), group.Refs...)
+	sort.SliceStable(refs, func(i, j int) bool {
+		return refs[i].Name < refs[j].Name
+	})
+	filtered := make([]source.RemoteRef, 0, len(refs))
 	for _, ref := range refs {
-		label := displayBranchLabel(ref.Name, stripPrefix)
-		if model.sourceFilter != "" &&
-			!containsFold(ref.Ref, model.sourceFilter) &&
-			!containsFold(ref.Name, model.sourceFilter) &&
-			!containsFold(label, model.sourceFilter) {
-			continue
+		if model.remoteRefMatchesFilter(ref) {
+			filtered = append(filtered, ref)
 		}
-		entry := source.RemoteBranchEntry(ref, base)
-		rows = append(rows, sourceRow{
-			label: label, indent: indent, selectable: true, entry: entry,
-		})
 	}
-	return rows
+	return model.pathGroupedRemoteRows(group.Name, filtered, group.Base)
+}
+
+func (model Model) remoteRefMatchesFilter(ref source.RemoteRef) bool {
+	if model.sourceFilter == "" {
+		return true
+	}
+	label := filePathBase(ref.Name)
+	return containsFold(ref.Ref, model.sourceFilter) ||
+		containsFold(ref.Name, model.sourceFilter) ||
+		containsFold(label, model.sourceFilter)
+}
+
+func (model Model) pathGroupedRemoteRows(remote string, refs []source.RemoteRef, base string) []sourceRow {
+	paths := make([]string, len(refs))
+	for i, ref := range refs {
+		paths[i] = ref.Name
+	}
+	return model.emitPathGroupedRows("remote:"+remote, buildPathListRows(paths), 1, func(idx, depth int) []sourceRow {
+		ref := refs[idx]
+		return []sourceRow{{
+			label: filePathBase(ref.Name), indent: depth,
+			selectable: true, entry: source.RemoteBranchEntry(ref, base),
+		}}
+	})
 }
 
 func firstSelectableRow(rows []sourceRow) int {

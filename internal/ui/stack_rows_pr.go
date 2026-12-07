@@ -127,7 +127,5 @@ func prListLabel(number int, head, title string) string {
 }
 
 func prHeadDisplay(head string) string {
-	head = strings.TrimPrefix(head, prefixFeature)
-	head = strings.TrimPrefix(head, prefixZooid)
-	return head
+	return filePathBase(head)
 }
