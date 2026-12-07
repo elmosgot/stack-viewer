@@ -89,10 +89,6 @@ func TestSelectionExtractDiffLeftExcludesRight(t *testing.T) {
 		t.Fatalf("left half should prefer left text: %q", joined)
 	}
 	right := strings.Join(model.diffHalfPlainLines(true), "\n")
-	if strings.Contains(joined, "new-line") && strings.Contains(right, "old-line") &&
-		!strings.Contains(joined, "old-line") {
-		// stacked halves may include marks; ensure regions differ
-	}
 	if joined == right {
 		t.Fatalf("left and right plain halves should differ:\nleft=%q\nright=%q", joined, right)
 	}

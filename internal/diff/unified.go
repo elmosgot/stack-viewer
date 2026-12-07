@@ -117,37 +117,38 @@ func rowIsInlineReplace(row Row) bool {
 // unchanged text once, with removed spans immediately followed by added spans.
 func mergeInlineSegments(left, right []Segment) []Segment {
 	out := make([]Segment, 0, len(left)+len(right))
-	li, ri := 0, 0
-	for li < len(left) || ri < len(right) {
-		for li < len(left) && left[li].Kind == KindRemoved {
-			out = append(out, left[li])
-			li++
+	leftIdx, rightIdx := 0, 0
+	for leftIdx < len(left) || rightIdx < len(right) {
+		for leftIdx < len(left) && left[leftIdx].Kind == KindRemoved {
+			out = append(out, left[leftIdx])
+			leftIdx++
 		}
-		for ri < len(right) && right[ri].Kind == KindAdded {
-			out = append(out, right[ri])
-			ri++
+		for rightIdx < len(right) && right[rightIdx].Kind == KindAdded {
+			out = append(out, right[rightIdx])
+			rightIdx++
 		}
-		if li < len(left) && left[li].Kind == KindUnchanged {
-			out = append(out, left[li])
-			if ri < len(right) && right[ri].Kind == KindUnchanged && right[ri].Text == left[li].Text {
-				ri++
+		if leftIdx < len(left) && left[leftIdx].Kind == KindUnchanged {
+			out = append(out, left[leftIdx])
+			if rightIdx < len(right) && right[rightIdx].Kind == KindUnchanged &&
+				right[rightIdx].Text == left[leftIdx].Text {
+				rightIdx++
 			}
-			li++
+			leftIdx++
 			continue
 		}
-		if ri < len(right) && right[ri].Kind == KindUnchanged {
-			out = append(out, right[ri])
-			ri++
+		if rightIdx < len(right) && right[rightIdx].Kind == KindUnchanged {
+			out = append(out, right[rightIdx])
+			rightIdx++
 			continue
 		}
-		if li < len(left) {
-			out = append(out, left[li])
-			li++
+		if leftIdx < len(left) {
+			out = append(out, left[leftIdx])
+			leftIdx++
 			continue
 		}
-		if ri < len(right) {
-			out = append(out, right[ri])
-			ri++
+		if rightIdx < len(right) {
+			out = append(out, right[rightIdx])
+			rightIdx++
 		}
 	}
 	return out

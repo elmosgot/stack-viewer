@@ -34,7 +34,8 @@ func FormatDisplay(
 	status source.Status,
 	windowStart, cursorStart, cursorEnd int,
 	query string,
-	currentMatch, colOffset, leftHalf int,) string {
+	currentMatch, colOffset, leftHalf int,
+) string {
 	language := LanguageForPath(filePath)
 	oldLine, newLine = clampStartLines(oldLine, newLine)
 	var leftCode, rightCode int

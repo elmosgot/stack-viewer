@@ -73,7 +73,7 @@ func formatAlignedWindow(
 	oldLine, newLine := StartingLineNumbers(display, start)
 	return FormatDisplay(
 		display[start:end], width, oldLine, newLine, filePath, status,
-		start, cursorStart, cursorEnd, query, currentMatch, colOffset, leftHalf,)
+		start, cursorStart, cursorEnd, query, currentMatch, colOffset, leftHalf)
 }
 
 func paintSplitHalf(

@@ -190,11 +190,11 @@ func (model Model) diffHalfPlainLines(right bool) []string {
 	return out
 }
 
-func cellWidth(s string) int {
-	return lipgloss.Width(s)
+func cellWidth(text string) int {
+	return lipgloss.Width(text)
 }
 
-func cellSlice(s string, start, end int) string {
+func cellSlice(text string, start, end int) string {
 	if start < 0 {
 		start = 0
 	}
@@ -203,7 +203,7 @@ func cellSlice(s string, start, end int) string {
 	}
 	var b strings.Builder
 	col := 0
-	for _, r := range s {
+	for _, r := range text {
 		w := lipgloss.Width(string(r))
 		if w < 1 {
 			w = 1

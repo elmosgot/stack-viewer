@@ -106,12 +106,12 @@ func (model Model) onCommitPickerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return model, nil
 	case keyEnter:
 		return model.applyCommitPicker()
-	case "up", "k":
+	case keyUp, "k":
 		if picker.idx > 0 {
 			picker.idx--
 		}
 		return model, nil
-	case "down", "j":
+	case keyDown, "j":
 		if picker.idx < len(picker.filtered())-1 {
 			picker.idx++
 		}
