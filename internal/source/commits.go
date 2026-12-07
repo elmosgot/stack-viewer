@@ -7,11 +7,12 @@ import (
 )
 
 // ListCommits returns commits for tip, optionally limited to base..tip.
+// When all is true, or base is empty/equal to tip, lists recent tip history.
 func ListCommits(repo, base, tip string, all bool) ([]Commit, error) {
 	args := []string{
 		"log", "--format=%H%x00%s%x00%an%x00%ad", "--date=short",
 	}
-	if all || base == "" {
+	if all || base == "" || base == tip {
 		args = append(args, "-n", "500", tip)
 	} else {
 		args = append(args, base+".."+tip)

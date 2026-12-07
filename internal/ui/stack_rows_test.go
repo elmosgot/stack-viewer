@@ -40,6 +40,35 @@ func TestSourceRowsFlattenAndExpand(t *testing.T) {
 	}
 }
 
+func TestSourceRowsShowsRootBranch(t *testing.T) {
+	model := Model{
+		stack: source.Stack{
+			Root: "main",
+			Nodes: []*source.StackNode{
+				{Branch: "main", Parent: "", Current: true},
+			},
+		},
+		expanded:         defaultSectionExpanded(),
+		commitSelections: map[string]source.Entry{},
+	}
+	rows := model.sourceRows()
+	mainRow := rowByLabel(rows, "main")
+	if mainRow.nodeKey != "main" || !mainRow.selectable {
+		t.Fatalf("main row=%+v labels=%v", mainRow, labels(rows))
+	}
+	if !badgesHas(mainRow.badges, "*") {
+		t.Fatalf("expected current badge: %q", badgesText(mainRow.badges))
+	}
+	model.expanded["main"] = true
+	rows = model.sourceRows()
+	if !hasLabel(rows, "commits…") {
+		t.Fatalf("root expand should offer commits: %v", labels(rows))
+	}
+	if hasLabel(rows, "vs parent") {
+		t.Fatal("root should not offer vs parent")
+	}
+}
+
 func TestSourceFilterKeepsAncestors(t *testing.T) {
 	model := Model{
 		stack: source.Stack{

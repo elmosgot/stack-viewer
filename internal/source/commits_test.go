@@ -35,6 +35,14 @@ func TestListCommitsAndCumulative(t *testing.T) {
 		t.Fatalf("commits=%d", len(commits))
 	}
 
+	rootCommits, err := ListCommits(repo, "main", "main", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rootCommits) == 0 {
+		t.Fatal("base==tip should list tip history, not empty range")
+	}
+
 	entry := CommitsEntry([]string{c1, c3})
 	files, err := ListFiles(repo, entry)
 	if err != nil {

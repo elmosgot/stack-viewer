@@ -27,8 +27,10 @@ func (model Model) openCommitPicker(branch string) (tea.Model, tea.Cmd) {
 	if node != nil && node.Parent != "" {
 		base = node.Parent
 	}
+	// Root (or tip==base) has an empty range; show full history by default.
+	all := branch == model.stack.Root || base == "" || base == branch
 	picker := &commitPicker{
-		branch: branch, base: base,
+		branch: branch, base: base, all: all,
 		selected: make(map[string]bool),
 	}
 	model.commitPicker = picker

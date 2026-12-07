@@ -33,6 +33,19 @@ func TestBuildStackParentsAndWorktree(t *testing.T) {
 	if stack.Root != "main" {
 		t.Fatalf("root=%q", stack.Root)
 	}
+	mainNode := findNode(stack.Nodes, "main")
+	if mainNode == nil {
+		t.Fatalf("missing root branch in %+v", stack.Nodes)
+	}
+	if !mainNode.Current {
+		t.Fatal("expected main to be current")
+	}
+	if mainNode.Parent != "" {
+		t.Fatalf("main parent=%q want empty", mainNode.Parent)
+	}
+	if len(stack.Nodes) == 0 || stack.Nodes[0].Branch != "main" {
+		t.Fatalf("main should be first top: %+v", stack.Nodes)
+	}
 	a := findNode(stack.Nodes, "feature-a")
 	if a == nil {
 		t.Fatalf("missing feature-a in %+v", stack.Nodes)

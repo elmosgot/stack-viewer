@@ -85,15 +85,17 @@ func (model Model) flattenNode(node *source.StackNode, indent int, stripPrefix s
 func (model Model) variantRows(node *source.StackNode, indent int) []sourceRow {
 	root := model.stack.Root
 	var rows []sourceRow
-	rows = append(rows, sourceRow{
-		label: "vs parent", indent: indent, selectable: true,
-		entry: source.BranchVsParentEntry(node, root),
-	})
-	if node.Parent != root && root != "" {
+	if node.Branch != root && node.Parent != "" {
 		rows = append(rows, sourceRow{
-			label: fmt.Sprintf("vs %s", root), indent: indent, selectable: true,
-			entry: source.BranchVsDefaultEntry(node, root),
+			label: "vs parent", indent: indent, selectable: true,
+			entry: source.BranchVsParentEntry(node, root),
 		})
+		if node.Parent != root && root != "" {
+			rows = append(rows, sourceRow{
+				label: fmt.Sprintf("vs %s", root), indent: indent, selectable: true,
+				entry: source.BranchVsDefaultEntry(node, root),
+			})
+		}
 	}
 	if node.WorktreePath != "" {
 		rows = append(rows, sourceRow{

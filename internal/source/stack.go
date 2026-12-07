@@ -30,14 +30,15 @@ func BuildStack(repo string) (Stack, error) {
 	mergedIntoRoot := branchTipsMergedInto(repo, root)
 	nodes := make(map[string]*StackNode, len(infos))
 	for _, info := range infos {
+		parent := root
 		if info.Name == root {
-			continue
+			parent = ""
 		}
 		nodes[info.Name] = &StackNode{
 			Branch:       info.Name,
-			Parent:       root,
+			Parent:       parent,
 			Current:      info.Name == current,
-			Merged:       mergedIntoRoot[info.Name],
+			Merged:       info.Name != root && mergedIntoRoot[info.Name],
 			Upstream:     info.Upstream,
 			UpstreamGone: info.UpstreamGone,
 			Ahead:        info.Ahead,

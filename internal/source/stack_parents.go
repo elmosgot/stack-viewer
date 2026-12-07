@@ -23,6 +23,10 @@ func assignParents(
 		mergedIntoRoot = branchTipsMergedInto(repo, root)
 	}
 	for name, node := range nodes {
+		if name == root {
+			node.Parent = ""
+			continue
+		}
 		if story := resolveStoryParent(repo, name, nodes); story != "" {
 			node.Parent = story
 			continue
@@ -109,7 +113,9 @@ func buildForest(nodes map[string]*StackNode, root string) []*StackNode {
 	var tops []*StackNode
 	for name, node := range byName {
 		parent := node.Parent
-		if parent == root || parent == "" {
+		// Root is listed as its own top; branches whose parent is the default
+		// stay siblings of root (not nested under it).
+		if parent == "" || parent == root {
 			tops = append(tops, node)
 			continue
 		}
@@ -118,6 +124,12 @@ func buildForest(nodes map[string]*StackNode, root string) []*StackNode {
 			continue
 		}
 		tops = append(tops, node)
+	}
+	for i, node := range tops {
+		if node.Branch == root {
+			tops[0], tops[i] = tops[i], tops[0]
+			break
+		}
 	}
 	return tops
 }
