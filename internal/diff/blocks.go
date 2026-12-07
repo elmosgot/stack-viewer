@@ -14,7 +14,7 @@ func IsChangeDisplay(item DisplayRow) bool {
 	switch item.Unified {
 	case UnifiedContext:
 		return false
-	case UnifiedRemoved, UnifiedAdded:
+	case UnifiedRemoved, UnifiedAdded, UnifiedInline:
 		return true
 	}
 	return !rowIsUnchanged(item.Row)

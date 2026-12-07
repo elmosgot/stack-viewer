@@ -207,7 +207,7 @@ func (model Model) onUnifiedKey() (tea.Model, tea.Cmd) {
 		return model, nil
 	}
 	scroll := model.diffScroll
-	model.unified = !model.unified
+	model.viewMode = model.viewMode.next()
 	model.rightOffset = 0 // side desync only applies to side-by-side
 	displayLen := len(model.diffDisplay())
 	model.diffScroll = clampScroll(scroll, displayLen, model.diffVisibleRows())

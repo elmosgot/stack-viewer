@@ -60,6 +60,21 @@ func paintUnifiedRow(
 			item.Row.MovedRight, item.Row.FuzzyRight, "»", colOffset,
 		)
 		return line, nums.nextOld, nums.nextNew
+	case UnifiedInline:
+		segs := mergeInlineSegments(item.Row.Left, item.Row.Right)
+		num := nums.oldNum
+		if num == "" {
+			num = nums.newNum
+		}
+		mark := "±"
+		moved := item.Row.MovedLeft || item.Row.MovedRight
+		fuzzy := item.Row.FuzzyLeft || item.Row.FuzzyRight
+		line := paintUnifiedHalf(
+			segs, num, mark, codeW, language,
+			paintModeDiff, KindRemoved, cursor, query, current,
+			moved, fuzzy, "«", colOffset,
+		)
+		return line, nums.nextOld, nums.nextNew
 	default:
 		segs := item.Row.Right
 		num := nums.newNum

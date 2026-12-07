@@ -53,8 +53,8 @@ func (model Model) diffPaneTitle(innerWidth int) string {
 
 func (model Model) diffModeMarker() string {
 	parts := make([]string, 0, 2)
-	if model.unified {
-		parts = append(parts, "unified")
+	if label := model.viewMode.label(); label != "" {
+		parts = append(parts, label)
 	}
 	policy := model.whitespacePolicy()
 	if policy != wsTrim {

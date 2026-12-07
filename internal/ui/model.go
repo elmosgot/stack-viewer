@@ -74,7 +74,7 @@ type Model struct {
 	forceOpen            bool
 	preserveDiffView     bool // whitespace reload: keep scroll/offsets/forceOpen
 	expandUnchanged      bool
-	unified              bool
+	viewMode             viewMode // split → unified → inline
 	wsPolicy             string
 	commitPicker         *commitPicker
 	leftWidth            int  // preferred left column width; 0 = auto

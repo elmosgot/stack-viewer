@@ -19,31 +19,42 @@ func TestWhitespacePolicyCycles(t *testing.T) {
 	}
 }
 
-func TestUnifiedKeyExpandsDisplay(t *testing.T) {
+func TestViewModeKeyCycles(t *testing.T) {
 	model := expandFixture()
 	model.expandUnchanged = true
 	model.height = 12
 	model.diffScroll = 3
-	before := len(model.diffDisplay())
+	splitLen := len(model.diffDisplay())
+
 	got, _ := model.onUnifiedKey()
 	m := got.(Model)
-	if !m.unified {
-		t.Fatal("expected unified")
+	if m.viewMode != viewUnified {
+		t.Fatalf("mode=%v want unified", m.viewMode)
 	}
-	after := len(m.diffDisplay())
-	if after <= before {
-		t.Fatalf("unified display=%d collapsed=%d", after, before)
+	unifiedLen := len(m.diffDisplay())
+	if unifiedLen <= splitLen {
+		t.Fatalf("unified display=%d split=%d", unifiedLen, splitLen)
 	}
 	if m.diffScroll != 3 {
 		t.Fatalf("scroll reset to %d", m.diffScroll)
 	}
+
 	got, _ = m.onUnifiedKey()
 	m = got.(Model)
-	if m.unified || len(m.diffDisplay()) != before {
-		t.Fatalf("toggle off unified=%v len=%d", m.unified, len(m.diffDisplay()))
+	if m.viewMode != viewInline {
+		t.Fatalf("mode=%v want inline", m.viewMode)
 	}
 	if m.diffScroll != 3 {
-		t.Fatalf("scroll after toggle back=%d", m.diffScroll)
+		t.Fatalf("scroll after inline=%d", m.diffScroll)
+	}
+
+	got, _ = m.onUnifiedKey()
+	m = got.(Model)
+	if m.viewMode != viewSplit || len(m.diffDisplay()) != splitLen {
+		t.Fatalf("mode=%v len=%d want split len=%d", m.viewMode, len(m.diffDisplay()), splitLen)
+	}
+	if m.diffScroll != 3 {
+		t.Fatalf("scroll after split=%d", m.diffScroll)
 	}
 }
 
@@ -115,19 +126,31 @@ func TestDiffModeMarker(t *testing.T) {
 	if model.diffModeMarker() != "" {
 		t.Fatalf("default marker=%q", model.diffModeMarker())
 	}
-	model.unified = true
+	model.viewMode = viewUnified
 	model.wsPolicy = "ignore"
 	got := model.diffModeMarker()
 	if !strings.Contains(got, "unified") || !strings.Contains(got, "ws:ignore") {
 		t.Fatalf("marker=%q", got)
 	}
+	model.viewMode = viewInline
+	got = model.diffModeMarker()
+	if !strings.Contains(got, "inline") {
+		t.Fatalf("inline marker=%q", got)
+	}
 }
 
-func TestUnifiedDisablesSideScroll(t *testing.T) {
+func TestSingleColumnViewModes(t *testing.T) {
 	model := expandFixture()
-	model.unified = true
 	model.files = []source.FileInfo{{Path: "a.go", Status: source.StatusModify}}
+	if model.singleColumnDiff() {
+		t.Fatal("split should not force single column for modify")
+	}
+	model.viewMode = viewUnified
 	if !model.singleColumnDiff() {
 		t.Fatal("unified should act as single column")
+	}
+	model.viewMode = viewInline
+	if !model.singleColumnDiff() {
+		t.Fatal("inline should act as single column")
 	}
 }

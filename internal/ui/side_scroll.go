@@ -54,7 +54,7 @@ func (model Model) maxDiffColOffset() int {
 		return leftMax
 	}
 	_, status := model.selectedFileMeta()
-	single := model.unified || source.IsNewFile(status) || status == source.StatusDelete
+	single := model.singleColumnView() || source.IsNewFile(status) || status == source.StatusDelete
 	if single {
 		return diff.MaxCodeColOffset(display, diff.DisplayCodeWidth(innerW, true))
 	}
@@ -130,7 +130,7 @@ func (model Model) realignSides() Model {
 }
 
 func (model Model) singleColumnDiff() bool {
-	if model.unified {
+	if model.singleColumnView() {
 		return true
 	}
 	_, status := model.selectedFileMeta()

@@ -346,7 +346,7 @@ func legendHotkeysColumn() string {
 		legendKeyLine("m", "jump moved code"),
 		legendKeyLine("o", "open large stub"),
 		legendKeyLine("e", "expand unchanged"),
-		legendKeyLine("u", "unified / side-by-side"),
+		legendKeyLine("u", "split / unified / inline"),
 		legendKeyLine("w", "whitespace mode"),
 		legendKeyLine("1 / 2 / 3", "conflict ours / theirs / both"),
 		legendKeyLine("F1", "jump to local"),

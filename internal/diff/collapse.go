@@ -15,6 +15,8 @@ const (
 	UnifiedContext
 	UnifiedRemoved
 	UnifiedAdded
+	// UnifiedInline is a single replace line: shared text once with − and + spans.
+	UnifiedInline
 )
 
 // DisplayRow is a visible diff line after collapse.
