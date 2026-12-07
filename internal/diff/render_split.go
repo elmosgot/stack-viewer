@@ -15,12 +15,12 @@ func FormatDisplaySplit(
 	status source.Status,
 	cursorStart, cursorEnd int,
 	query string,
-	currentMatch int,
+	currentMatch, colOffset int,
 ) string {
 	if leftStart == rightStart {
 		return formatAlignedWindow(
 			display, width, rows, leftStart, filePath, status,
-			cursorStart, cursorEnd, query, currentMatch,
+			cursorStart, cursorEnd, query, currentMatch, colOffset,
 		)
 	}
 	codeW := displayCodeWidth(width, false)
@@ -36,11 +36,11 @@ func FormatDisplaySplit(
 		rightCursor := rightIdx >= cursorStart && rightIdx < cursorEnd
 		left, nextOld := paintSplitHalf(
 			display, leftIdx, oldLine, codeW, language, status, leftCursor, true,
-			query, currentMatch,
+			query, currentMatch, colOffset,
 		)
 		right, nextNew := paintSplitHalf(
 			display, rightIdx, newLine, codeW, language, status, rightCursor, false,
-			query, currentMatch,
+			query, currentMatch, colOffset,
 		)
 		out.WriteString(left)
 		out.WriteString(right)
@@ -57,7 +57,7 @@ func formatAlignedWindow(
 	status source.Status,
 	cursorStart, cursorEnd int,
 	query string,
-	currentMatch int,
+	currentMatch, colOffset int,
 ) string {
 	if start < 0 {
 		start = 0
@@ -72,7 +72,7 @@ func formatAlignedWindow(
 	oldLine, newLine := StartingLineNumbers(display, start)
 	return FormatDisplay(
 		display[start:end], width, oldLine, newLine, filePath, status,
-		start, cursorStart, cursorEnd, query, currentMatch,
+		start, cursorStart, cursorEnd, query, currentMatch, colOffset,
 	)
 }
 
@@ -83,7 +83,7 @@ func paintSplitHalf(
 	status source.Status,
 	cursor, left bool,
 	query string,
-	currentMatch int,
+	currentMatch, colOffset int,
 ) (string, int) {
 	if index < 0 || index >= len(display) {
 		return blankHalf(codeW), lineNum
@@ -96,12 +96,12 @@ func paintSplitHalf(
 	if left {
 		nums := advanceLineNumbers(item.Row, lineNum, 1)
 		return paintLeftHalf(
-			item.Row, nums.oldNum, codeW, language, status, cursor, query, current,
+			item.Row, nums.oldNum, codeW, language, status, cursor, query, current, colOffset,
 		), nums.nextOld
 	}
 	nums := advanceLineNumbers(item.Row, 1, lineNum)
 	return paintRightHalf(
-		item.Row, nums.newNum, codeW, language, status, cursor, query, current,
+		item.Row, nums.newNum, codeW, language, status, cursor, query, current, colOffset,
 	), nums.nextNew
 }
 

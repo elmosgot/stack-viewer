@@ -21,6 +21,7 @@ func (model Model) jumpNextBlock() (tea.Model, tea.Cmd) {
 	model.changeBlockIdx++
 	model.focus = focusDiff
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.diffScroll = scrollToChangeBlock(
 		model.diffScroll, starts[model.changeBlockIdx], len(display), model.diffVisibleRows(),
 	)
@@ -43,6 +44,7 @@ func (model Model) jumpPrevBlock() (tea.Model, tea.Cmd) {
 	model.changeBlockIdx--
 	model.focus = focusDiff
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.diffScroll = scrollToChangeBlock(
 		model.diffScroll, starts[model.changeBlockIdx], len(display), model.diffVisibleRows(),
 	)
@@ -74,6 +76,7 @@ func (model Model) selectFile(delta int) (tea.Model, tea.Cmd) {
 	model.fileIdx = next
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.expandUnchanged = false
 	model.clearDiffFind()

@@ -75,6 +75,7 @@ func (model Model) syncDiffFind(fromViewport bool) Model {
 func (model Model) jumpToFindMatch(matches []int, idx int) Model {
 	model.findMatchIdx = idx
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	displayLen := model.diffLineCount()
 	model.diffScroll = scrollToChangeBlock(
 		model.diffScroll, matches[idx], displayLen, model.diffVisibleRows(),

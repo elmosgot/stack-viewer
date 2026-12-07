@@ -31,6 +31,7 @@ func (model Model) moveEntry(delta int) (tea.Model, tea.Cmd) {
 	model.fileScroll = 0
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.fileFilter = ""
 	model.expandUnchanged = false
 	model.clearDiffFind()
@@ -64,6 +65,7 @@ func (model Model) moveFile(delta int) (tea.Model, tea.Cmd) {
 	model.fileIdx = next
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.expandUnchanged = false
 	model.clearDiffFind()
@@ -131,6 +133,7 @@ func (model Model) loadRowEntry(row sourceRow) (tea.Model, tea.Cmd) {
 	model.fileScroll = 0
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.expandUnchanged = false
 	model.clearDiffFind()

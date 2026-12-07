@@ -72,7 +72,7 @@ func TestFormatDisplaySingleColumnForAddedFile(t *testing.T) {
 			RightLine: 1,
 		},
 	}}
-	out := FormatDisplay(display, 40, 1, 1, "", source.StatusAdd, 0, -1, -1, "", -1)
+	out := FormatDisplay(display, 40, 1, 1, "", source.StatusAdd, 0, -1, -1, "", -1, 0)
 	if strings.Contains(out, "−") {
 		t.Fatalf("added file should omit left gutter: %q", out)
 	}
@@ -88,7 +88,7 @@ func TestFormatDisplaySingleColumnForAddedFile(t *testing.T) {
 	if !strings.Contains(plain, long[:singleW]) {
 		t.Fatalf("expected wide code kept, plain=%q singleW=%d", plain, singleW)
 	}
-	modifyPlain := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1))
+	modifyPlain := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 0))
 	if len(plain) >= len(modifyPlain) {
 		t.Fatalf("single column line should be shorter than two halves: single=%d dual=%d", len(plain), len(modifyPlain))
 	}
@@ -103,7 +103,7 @@ func TestFormatDisplaySingleColumnForDeletedFile(t *testing.T) {
 			LeftLine: 1,
 		},
 	}}
-	out := FormatDisplay(display, 40, 1, 1, "", source.StatusDelete, 0, -1, -1, "", -1)
+	out := FormatDisplay(display, 40, 1, 1, "", source.StatusDelete, 0, -1, -1, "", -1, 0)
 	if strings.Contains(out, "+") {
 		t.Fatalf("deleted file should omit right gutter: %q", out)
 	}

@@ -67,17 +67,9 @@ func (model Model) onNavKey(key string) (tea.Model, tea.Cmd, bool) {
 		next, cmd := model.move(1)
 		return next, cmd, true
 	case "right", "l":
-		if model.focus == focusSources {
-			next, cmd := model.toggleExpand()
-			return next, cmd, true
-		}
-		return model, nil, true
+		return model.onHorizNavKey(1)
 	case "left", "h":
-		if model.focus == focusSources {
-			next, cmd := model.collapseOrParent()
-			return next, cmd, true
-		}
-		return model, nil, true
+		return model.onHorizNavKey(-1)
 	case "alt+up":
 		next, cmd := model.onSideScrollKey(-1, false)
 		return next, cmd, true
@@ -97,6 +89,23 @@ func (model Model) onNavKey(key string) (tea.Model, tea.Cmd, bool) {
 		return model.onResizeKey(key)
 	default:
 		return model, nil, false
+	}
+}
+
+func (model Model) onHorizNavKey(dir int) (tea.Model, tea.Cmd, bool) {
+	switch model.focus {
+	case focusSources:
+		if dir > 0 {
+			next, cmd := model.toggleExpand()
+			return next, cmd, true
+		}
+		next, cmd := model.collapseOrParent()
+		return next, cmd, true
+	case focusDiff:
+		next, cmd := model.onColScrollKey(dir)
+		return next, cmd, true
+	default:
+		return model, nil, true
 	}
 }
 
@@ -197,6 +206,7 @@ func (model Model) onUnifiedKey() (tea.Model, tea.Cmd) {
 	}
 	model.unified = !model.unified
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	return model.resyncDiffCursor(), nil
 }
 

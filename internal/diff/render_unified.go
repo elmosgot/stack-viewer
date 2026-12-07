@@ -9,7 +9,7 @@ func FormatDisplayUnified(
 	filePath string,
 	windowStart, cursorStart, cursorEnd int,
 	query string,
-	currentMatch int,
+	currentMatch, colOffset int,
 ) string {
 	codeW := displayCodeWidth(width, true)
 	language := LanguageForPath(filePath)
@@ -24,7 +24,7 @@ func FormatDisplayUnified(
 			continue
 		}
 		line, nextOld, nextNew := paintUnifiedRow(
-			item, oldLine, newLine, codeW, language, cursor, query, current,
+			item, oldLine, newLine, codeW, language, cursor, query, current, colOffset,
 		)
 		out.WriteString(line)
 		out.WriteByte('\n')
@@ -40,6 +40,7 @@ func paintUnifiedRow(
 	cursor bool,
 	query string,
 	current bool,
+	colOffset int,
 ) (string, int, int) {
 	nums := advanceLineNumbers(item.Row, oldLine, newLine)
 	switch item.Unified {
@@ -47,14 +48,14 @@ func paintUnifiedRow(
 		line := paintUnifiedHalf(
 			item.Row.Left, nums.oldNum, "−", codeW, language,
 			paintModeDeletedFile, KindRemoved, cursor, query, current,
-			item.Row.MovedLeft, item.Row.FuzzyLeft, "«",
+			item.Row.MovedLeft, item.Row.FuzzyLeft, "«", colOffset,
 		)
 		return line, nums.nextOld, nums.nextNew
 	case UnifiedAdded:
 		line := paintUnifiedHalf(
 			item.Row.Right, nums.newNum, "+", codeW, language,
 			paintModeAddedFile, KindAdded, cursor, query, current,
-			item.Row.MovedRight, item.Row.FuzzyRight, "»",
+			item.Row.MovedRight, item.Row.FuzzyRight, "»", colOffset,
 		)
 		return line, nums.nextOld, nums.nextNew
 	default:
@@ -67,7 +68,7 @@ func paintUnifiedRow(
 		line := paintUnifiedHalf(
 			segs, num, " ", codeW, language,
 			paintModeDiff, KindUnchanged, cursor, query, current,
-			false, false, "",
+			false, false, "", colOffset,
 		)
 		return line, nums.nextOld, nums.nextNew
 	}
@@ -85,6 +86,7 @@ func paintUnifiedHalf(
 	current bool,
 	moved, fuzzy bool,
 	movedMark string,
+	colOffset int,
 ) string {
 	if moved {
 		mark = movedMark
@@ -93,5 +95,5 @@ func paintUnifiedHalf(
 		}
 	}
 	code := paintSide(segments, language, mode, query, current)
-	return formatHalf(cursor, num, mark, code, codeW, changeKind, mode)
+	return formatHalf(cursor, num, mark, code, codeW, changeKind, mode, colOffset)
 }

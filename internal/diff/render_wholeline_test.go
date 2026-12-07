@@ -20,7 +20,7 @@ func TestFormatDisplayWholeLineUsesChroma(t *testing.T) {
 			RightLine: 1,
 		},
 	}}
-	out := FormatDisplay(display, 80, 1, 1, "main.go", source.StatusModify, 0, -1, -1, "", -1)
+	out := FormatDisplay(display, 80, 1, 1, "main.go", source.StatusModify, 0, -1, -1, "", -1, 0)
 	if strings.Contains(out, removedStyle.Render("oldFn()")) {
 		t.Fatalf("whole removed line should not use remove background: %q", out)
 	}
@@ -57,7 +57,7 @@ func TestFormatDisplayWordDiffKeepsBackgrounds(t *testing.T) {
 			RightLine: 1,
 		},
 	}}
-	out := FormatDisplay(display, 80, 1, 1, "file.ts", source.StatusModify, 0, -1, -1, "", -1)
+	out := FormatDisplay(display, 80, 1, 1, "file.ts", source.StatusModify, 0, -1, -1, "", -1, 0)
 	if !strings.Contains(out, removedStyle.Render("old")) {
 		t.Fatalf("word-diff should keep remove background: %q", out)
 	}
@@ -83,7 +83,7 @@ func TestFormatDisplayIndentOnlyUnchangedIsWholeLine(t *testing.T) {
 			RightLine: 1,
 		},
 	}}
-	out := FormatDisplay(display, 80, 1, 1, "main.go", source.StatusModify, 0, -1, -1, "", -1)
+	out := FormatDisplay(display, 80, 1, 1, "main.go", source.StatusModify, 0, -1, -1, "", -1, 0)
 	if strings.Contains(out, removedStyle.Render("gone")) {
 		t.Fatalf("indent-only side should use chroma, not remove background: %q", out)
 	}

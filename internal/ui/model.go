@@ -41,6 +41,7 @@ type Model struct {
 	fileScroll       int
 	diffScroll       int
 	rightOffset      int
+	diffColOffset    int
 	diffLanding      landing
 	diffRows         []diff.Row
 	diffStub         string

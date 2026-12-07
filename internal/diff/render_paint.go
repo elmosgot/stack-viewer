@@ -10,18 +10,19 @@ func paintDisplayRow(
 	cursor bool,
 	query string,
 	current bool,
+	colOffset int,
 ) (string, int, int) {
 	nums := advanceLineNumbers(row, oldLine, newLine)
 	switch status {
 	case source.StatusAdd:
-		line := paintRightHalf(row, nums.newNum, codeW, language, status, cursor, query, current)
+		line := paintRightHalf(row, nums.newNum, codeW, language, status, cursor, query, current, colOffset)
 		return line, nums.nextOld, nums.nextNew
 	case source.StatusDelete:
-		line := paintLeftHalf(row, nums.oldNum, codeW, language, status, cursor, query, current)
+		line := paintLeftHalf(row, nums.oldNum, codeW, language, status, cursor, query, current, colOffset)
 		return line, nums.nextOld, nums.nextNew
 	}
-	line := paintLeftHalf(row, nums.oldNum, codeW, language, status, cursor, query, current) +
-		paintRightHalf(row, nums.newNum, codeW, language, status, cursor, query, current)
+	line := paintLeftHalf(row, nums.oldNum, codeW, language, status, cursor, query, current, colOffset) +
+		paintRightHalf(row, nums.newNum, codeW, language, status, cursor, query, current, colOffset)
 	return line, nums.nextOld, nums.nextNew
 }
 
@@ -34,6 +35,7 @@ func paintLeftHalf(
 	cursor bool,
 	query string,
 	current bool,
+	colOffset int,
 ) string {
 	leftMode, _ := paintModesForStatus(status)
 	leftMode = sideMode(row.Left, KindRemoved, paintModeDeletedFile, leftMode)
@@ -45,7 +47,7 @@ func paintLeftHalf(
 			lg = "~"
 		}
 	}
-	return formatHalf(cursor, oldNum, lg, left, codeW, KindRemoved, leftMode)
+	return formatHalf(cursor, oldNum, lg, left, codeW, KindRemoved, leftMode, colOffset)
 }
 
 func paintRightHalf(
@@ -57,6 +59,7 @@ func paintRightHalf(
 	cursor bool,
 	query string,
 	current bool,
+	colOffset int,
 ) string {
 	_, rightMode := paintModesForStatus(status)
 	rightMode = sideMode(row.Right, KindAdded, paintModeAddedFile, rightMode)
@@ -68,7 +71,7 @@ func paintRightHalf(
 			rg = "~"
 		}
 	}
-	return formatHalf(cursor, newNum, rg, right, codeW, KindAdded, rightMode)
+	return formatHalf(cursor, newNum, rg, right, codeW, KindAdded, rightMode, colOffset)
 }
 
 func formatHalf(
@@ -77,6 +80,7 @@ func formatHalf(
 	codeW int,
 	changeKind SegmentKind,
 	mode paintMode,
+	colOffset int,
 ) string {
 	cursorMark := " "
 	if cursor {
@@ -84,9 +88,9 @@ func formatHalf(
 	}
 	numPart := lineNumStyleForMode(mode).Render(padLeft(num, 4))
 	gutter := styleGutter(mark, changeKind)
-	return cursorMark + numPart + gutter + padTrunc(code, codeW)
+	return cursorMark + numPart + gutter + padTrunc(sliceANSI(code, colOffset, codeW), codeW)
 }
 
 func blankHalf(codeW int) string {
-	return formatHalf(false, "", " ", "", codeW, KindUnchanged, paintModeDiff)
+	return formatHalf(false, "", " ", "", codeW, KindUnchanged, paintModeDiff, 0)
 }

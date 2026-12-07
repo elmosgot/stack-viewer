@@ -73,6 +73,7 @@ func (model Model) alignCrossPeer() Model {
 	offsetInView := curIdx - model.diffScroll
 	peer.scroll = clampScroll(peerIdx-offsetInView, len(peerDisp), visible)
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.crossPeer = peer
 	if block := diff.ChangeBlockIndex(curDisp, curIdx); block >= 0 {
 		model.changeBlockIdx = block

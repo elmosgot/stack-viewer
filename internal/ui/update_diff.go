@@ -21,6 +21,7 @@ func (model Model) onDiff(msg diffMsg) (tea.Model, tea.Cmd) {
 	model.diffStub = ""
 	model.forceOpen = false
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.annotateMoves()
 	if model.pendingRestore != nil {
 		ret := *model.pendingRestore
@@ -50,6 +51,7 @@ func (model Model) resetDiffError(message string) Model {
 	model.diffLanding = landTop
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.pendingLand = nil
 	return model
@@ -62,6 +64,7 @@ func (model Model) resetDiffStub(stub string) Model {
 	model.diffLanding = landTop
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.pendingLand = nil
 	model.forceOpen = false

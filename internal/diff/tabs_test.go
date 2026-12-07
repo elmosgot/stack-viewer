@@ -26,7 +26,7 @@ func TestExpandTabs(t *testing.T) {
 }
 
 func TestFormatDisplayKeepsRightColumnAlignedWithTabs(t *testing.T) {
-	out := FormatDisplay(tabDisplayRows(), 40, 7, 70, "", source.StatusModify, 0, -1, -1, "", -1)
+	out := FormatDisplay(tabDisplayRows(), 40, 7, 70, "", source.StatusModify, 0, -1, -1, "", -1, 0)
 	lines := strings.Split(out, "\n")
 	if len(lines) != 2 {
 		t.Fatalf("lines=%d want 2", len(lines))

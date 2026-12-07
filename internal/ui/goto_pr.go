@@ -81,6 +81,7 @@ func (model Model) selectPREntry(entry source.Entry) (tea.Model, tea.Cmd) {
 	model.fileScroll = 0
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.syncAllScroll()
 	model.loading = true

@@ -40,7 +40,7 @@ func TestFormatDisplayUnifiedPaintsStacked(t *testing.T) {
 			Right: []Segment{{Kind: KindAdded, Text: "new"}},
 		},
 	}})
-	out := FormatDisplayUnified(display, 80, 1, 1, "a.go", 0, -1, -1, "", -1)
+	out := FormatDisplayUnified(display, 80, 1, 1, "a.go", 0, -1, -1, "", -1, 0)
 	plain := stripANSI(out)
 	if plain == "" {
 		t.Fatal("empty")

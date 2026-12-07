@@ -65,6 +65,7 @@ func (model Model) loadSelectedDiffForced(force bool) (Model, tea.Cmd) {
 	model.diffStub = ""
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.clearDiffFind()
 	model.clearCrossPeer()

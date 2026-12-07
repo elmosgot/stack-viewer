@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
@@ -12,13 +13,14 @@ import (
 // FormatRows paints Zooid-style side-by-side rows for the terminal.
 func FormatRows(rows []Row, width int, filePath string, status source.Status) string {
 	display := CollapseUnchanged(rows)
-	return FormatDisplay(display, width, 1, 1, filePath, status, 0, -1, -1, "", -1)
+	return FormatDisplay(display, width, 1, 1, filePath, status, 0, -1, -1, "", -1, 0)
 }
 
 // FormatDisplay paints already-collapsed display rows from the given line counters.
 // windowStart is the absolute display index of display[0].
 // cursorStart/cursorEnd mark the current change-block [start, end); use -1 for none.
 // currentMatch is the absolute display index of the active find hit; use -1 for none.
+// colOffset skips that many display columns of code before fitting into codeW.
 func FormatDisplay(
 	display []DisplayRow,
 	width, oldLine, newLine int,
@@ -26,7 +28,7 @@ func FormatDisplay(
 	status source.Status,
 	windowStart, cursorStart, cursorEnd int,
 	query string,
-	currentMatch int,
+	currentMatch, colOffset int,
 ) string {
 	codeW := displayCodeWidth(width, singleColumn(status))
 	language := LanguageForPath(filePath)
@@ -40,7 +42,7 @@ func FormatDisplay(
 			oldLine, newLine = writeCollapseRow(&out, item.HiddenCount, width, oldLine, newLine)
 		} else {
 			line, nextOld, nextNew := paintDisplayRow(
-				item.Row, oldLine, newLine, codeW, language, status, cursor, query, current,
+				item.Row, oldLine, newLine, codeW, language, status, cursor, query, current, colOffset,
 			)
 			out.WriteString(line)
 			out.WriteByte('\n')
@@ -48,6 +50,11 @@ func FormatDisplay(
 		}
 	}
 	return strings.TrimRight(out.String(), "\n")
+}
+
+// DisplayCodeWidth is the per-side (or full) code column width for a pane.
+func DisplayCodeWidth(width int, single bool) int {
+	return displayCodeWidth(width, single)
 }
 
 func displayCodeWidth(width int, single bool) int {
@@ -87,6 +94,54 @@ func truncateANSI(text string, width int) string {
 		return text
 	}
 	return lipgloss.NewStyle().MaxWidth(width).Render(text)
+}
+
+// sliceANSI returns the display-column window [start, start+width) of text,
+// preserving ANSI sequences.
+func sliceANSI(text string, start, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if start < 0 {
+		start = 0
+	}
+	plain := ansi.StringWidth(text)
+	if start >= plain {
+		return ""
+	}
+	end := start + width
+	if end > plain {
+		end = plain
+	}
+	return ansi.Cut(text, start, end)
+}
+
+// MaxCodeColOffset is the largest horizontal scroll that still shows code.
+func MaxCodeColOffset(display []DisplayRow, codeW int) int {
+	if codeW < 1 {
+		codeW = 1
+	}
+	maxW := 0
+	for _, item := range display {
+		if item.Kind == displayKindCollapse {
+			continue
+		}
+		if w := sidePlainWidth(item.Row.Left); w > maxW {
+			maxW = w
+		}
+		if w := sidePlainWidth(item.Row.Right); w > maxW {
+			maxW = w
+		}
+	}
+	if maxW <= codeW {
+		return 0
+	}
+	return maxW - codeW
+}
+
+func sidePlainWidth(segments []Segment) int {
+	text, _ := expandTabs(joinSegments(segments), 0)
+	return lipgloss.Width(text)
 }
 
 func clampStartLines(oldLine, newLine int) (int, int) {

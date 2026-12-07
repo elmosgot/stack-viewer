@@ -3,8 +3,11 @@ package ui
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/elmosgot/stack-viewer/internal/diff"
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
+
+const horizScrollStep = 4
 
 func (model Model) onSideScrollKey(delta int, leftOnly bool) (tea.Model, tea.Cmd) {
 	if model.focus != focusDiff {
@@ -14,6 +17,42 @@ func (model Model) onSideScrollKey(delta int, leftOnly bool) (tea.Model, tea.Cmd
 		return model.scrollLeftOnly(delta), nil
 	}
 	return model.scrollRightOnly(delta), nil
+}
+
+func (model Model) onColScrollKey(dir int) (tea.Model, tea.Cmd) {
+	if model.focus != focusDiff {
+		return model, nil
+	}
+	next := model.diffColOffset + dir*horizScrollStep
+	if next < 0 {
+		next = 0
+	}
+	maxOff := model.maxDiffColOffset()
+	if next > maxOff {
+		next = maxOff
+	}
+	model.diffColOffset = next
+	return model, nil
+}
+
+func (model Model) maxDiffColOffset() int {
+	_, rightW := model.paneWidths()
+	innerW := paneInnerWidth(rightW)
+	display := model.diffDisplay()
+	if model.crossPeer != nil {
+		peer := model.rowsDisplay(model.crossPeer.rows)
+		codeW := diff.DisplayCodeWidth(innerW, false)
+		leftMax := diff.MaxCodeColOffset(display, codeW)
+		rightMax := diff.MaxCodeColOffset(peer, codeW)
+		if rightMax > leftMax {
+			return rightMax
+		}
+		return leftMax
+	}
+	_, status := model.selectedFileMeta()
+	single := model.unified || status == source.StatusAdd || status == source.StatusDelete
+	codeW := diff.DisplayCodeWidth(innerW, single)
+	return diff.MaxCodeColOffset(display, codeW)
 }
 
 func (model Model) onRealignKey() (tea.Model, tea.Cmd) {
@@ -72,6 +111,7 @@ func (model Model) realignSides() Model {
 		return model.alignCrossPeer()
 	}
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	return model
 }
 

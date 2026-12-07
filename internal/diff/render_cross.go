@@ -17,7 +17,7 @@ func FormatDisplayCross(
 	rightCursorStart, rightCursorEnd int,
 	queryOnLeft bool,
 	query string,
-	currentMatch int,
+	currentMatch, colOffset int,
 ) string {
 	codeW := displayCodeWidth(width, false)
 	leftLang := LanguageForPath(leftPath)
@@ -35,11 +35,11 @@ func FormatDisplayCross(
 		rightQ, rightMatch := sideQuery(query, currentMatch, !queryOnLeft)
 		left, nextOld := paintSplitHalf(
 			leftDisp, leftIdx, oldLine, codeW, leftLang, leftStatus, leftCursor, true,
-			leftQ, leftMatch,
+			leftQ, leftMatch, colOffset,
 		)
 		right, nextNew := paintSplitHalf(
 			rightDisp, rightIdx, newLine, codeW, rightLang, rightStatus, rightCursor, false,
-			rightQ, rightMatch,
+			rightQ, rightMatch, colOffset,
 		)
 		out.WriteString(left)
 		out.WriteString(right)

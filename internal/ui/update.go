@@ -75,6 +75,7 @@ func (model Model) onStack(msg stackMsg) (tea.Model, tea.Cmd) {
 	model.fileScroll = 0
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.clearDiffFind()
 	model.errMsg = ""
 	model.syncAllScroll()
@@ -127,6 +128,7 @@ func (model Model) onFiles(msg filesMsg) (tea.Model, tea.Cmd) {
 	model.fileScroll = 0
 	model.diffScroll = 0
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.changeBlockIdx = -1
 	model.expandUnchanged = false
 	model.clearDiffFind()

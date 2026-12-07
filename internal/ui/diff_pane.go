@@ -45,7 +45,7 @@ func (model Model) paintDiffWindow(width, innerH int) string {
 		oldLine, newLine := diff.StartingLineNumbers(display, scroll)
 		return diff.FormatDisplayUnified(
 			display[scroll:end], width, oldLine, newLine, filePath,
-			scroll, cursorStart, cursorEnd, model.diffFind, currentMatch,
+			scroll, cursorStart, cursorEnd, model.diffFind, currentMatch, model.diffColOffset,
 		)
 	}
 	if model.rightOffset == 0 {
@@ -56,12 +56,12 @@ func (model Model) paintDiffWindow(width, innerH int) string {
 		oldLine, newLine := diff.StartingLineNumbers(display, scroll)
 		return diff.FormatDisplay(
 			display[scroll:end], width, oldLine, newLine, filePath, status,
-			scroll, cursorStart, cursorEnd, model.diffFind, currentMatch,
+			scroll, cursorStart, cursorEnd, model.diffFind, currentMatch, model.diffColOffset,
 		)
 	}
 	return diff.FormatDisplaySplit(
 		display, width, innerH, scroll, scroll+model.rightOffset,
-		filePath, status, cursorStart, cursorEnd, model.diffFind, currentMatch,
+		filePath, status, cursorStart, cursorEnd, model.diffFind, currentMatch, model.diffColOffset,
 	)
 }
 

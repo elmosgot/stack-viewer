@@ -29,7 +29,7 @@ func TestFormatDisplayUsesAbsoluteLineNumbers(t *testing.T) {
 		{Kind: displayKindRow, Row: rowBoth("c")},
 	}
 	oldLine, newLine := StartingLineNumbers(display, 3)
-	out := FormatDisplay(display[3:], 80, oldLine, newLine, "", source.StatusModify, 3, -1, -1, "", -1)
+	out := FormatDisplay(display[3:], 80, oldLine, newLine, "", source.StatusModify, 3, -1, -1, "", -1, 0)
 	first := strings.Split(out, "\n")[0]
 	if !strings.Contains(first, "5") {
 		t.Fatalf("expected line 5 in %q", first)

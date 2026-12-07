@@ -21,6 +21,7 @@ func (model Model) landOnTarget(target moves.Target) Model {
 	}
 	model.focus = focusDiff
 	model.rightOffset = 0
+	model.diffColOffset = 0
 	model.diffScroll = scrollToChangeBlock(
 		model.diffScroll, index, len(display), model.diffVisibleRows(),
 	)
