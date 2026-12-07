@@ -21,7 +21,7 @@ func TestFormatDisplayCrossMixesFiles(t *testing.T) {
 	out := FormatDisplayCross(
 		left, right, 80, 1, 0, 0,
 		"a.go", "b.go", source.StatusModify, source.StatusModify,
-		-1, -1, -1, -1, true, "", -1, 0,
+		-1, -1, -1, -1, true, "", -1, 0, 0,
 	)
 	plain := stripANSI(out)
 	if !strings.Contains(plain, "from-a") || !strings.Contains(plain, "into-b") {
@@ -52,7 +52,7 @@ func TestFormatDisplayCrossCursorBothSides(t *testing.T) {
 	out := FormatDisplayCross(
 		left, right, 80, 2, 0, 0,
 		"a.go", "b.go", source.StatusModify, source.StatusModify,
-		1, 2, 0, 1, true, "", -1, 0,
+		1, 2, 0, 1, true, "", -1, 0, 0,
 	)
 	lines := strings.Split(stripANSI(out), "\n")
 	if len(lines) < 2 {

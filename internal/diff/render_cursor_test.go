@@ -9,7 +9,7 @@ import (
 
 func TestFormatDisplayPaintsCursorOnCurrentBlock(t *testing.T) {
 	display := sampleBlocks()
-	out := FormatDisplay(display, 80, 1, 1, "", source.StatusModify, 0, 1, 3, "", -1, 0)
+	out := FormatDisplay(display, 80, 1, 1, "", source.StatusModify, 0, 1, 3, "", -1, 0, 0)
 	lines := strings.Split(out, "\n")
 	if len(lines) < 5 {
 		t.Fatalf("lines=%d", len(lines))

@@ -8,6 +8,7 @@ import (
 )
 
 // FormatDisplaySplit paints left and right halves from independent scroll starts.
+// leftHalf is preferred left half total width (0 = equal halves).
 func FormatDisplaySplit(
 	display []DisplayRow,
 	width, rows, leftStart, rightStart int,
@@ -15,15 +16,15 @@ func FormatDisplaySplit(
 	status source.Status,
 	cursorStart, cursorEnd int,
 	query string,
-	currentMatch, colOffset int,
+	currentMatch, colOffset, leftHalf int,
 ) string {
 	if leftStart == rightStart {
 		return formatAlignedWindow(
 			display, width, rows, leftStart, filePath, status,
-			cursorStart, cursorEnd, query, currentMatch, colOffset,
+			cursorStart, cursorEnd, query, currentMatch, colOffset, leftHalf,
 		)
 	}
-	codeW := displayCodeWidth(width, false)
+	leftCode, rightCode := sideCodeWidths(width, leftHalf)
 	language := LanguageForPath(filePath)
 	oldLine, _ := StartingLineNumbers(display, leftStart)
 	_, newLine := StartingLineNumbers(display, rightStart)
@@ -35,11 +36,11 @@ func FormatDisplaySplit(
 		leftCursor := leftIdx >= cursorStart && leftIdx < cursorEnd
 		rightCursor := rightIdx >= cursorStart && rightIdx < cursorEnd
 		left, nextOld := paintSplitHalf(
-			display, leftIdx, oldLine, codeW, language, status, leftCursor, true,
+			display, leftIdx, oldLine, leftCode, language, status, leftCursor, true,
 			query, currentMatch, colOffset,
 		)
 		right, nextNew := paintSplitHalf(
-			display, rightIdx, newLine, codeW, language, status, rightCursor, false,
+			display, rightIdx, newLine, rightCode, language, status, rightCursor, false,
 			query, currentMatch, colOffset,
 		)
 		out.WriteString(left)
@@ -57,7 +58,7 @@ func formatAlignedWindow(
 	status source.Status,
 	cursorStart, cursorEnd int,
 	query string,
-	currentMatch, colOffset int,
+	currentMatch, colOffset, leftHalf int,
 ) string {
 	if start < 0 {
 		start = 0
@@ -72,8 +73,7 @@ func formatAlignedWindow(
 	oldLine, newLine := StartingLineNumbers(display, start)
 	return FormatDisplay(
 		display[start:end], width, oldLine, newLine, filePath, status,
-		start, cursorStart, cursorEnd, query, currentMatch, colOffset,
-	)
+		start, cursorStart, cursorEnd, query, currentMatch, colOffset, leftHalf,)
 }
 
 func paintSplitHalf(

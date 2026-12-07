@@ -8,6 +8,7 @@ import (
 
 // FormatDisplayCross paints left and right halves from two file displays.
 // Each side has its own cursor range so n/p can highlight both counterparts.
+// leftHalf is preferred left half total width (0 = equal halves).
 func FormatDisplayCross(
 	leftDisp, rightDisp []DisplayRow,
 	width, rows, leftStart, rightStart int,
@@ -17,9 +18,9 @@ func FormatDisplayCross(
 	rightCursorStart, rightCursorEnd int,
 	queryOnLeft bool,
 	query string,
-	currentMatch, colOffset int,
+	currentMatch, colOffset, leftHalf int,
 ) string {
-	codeW := displayCodeWidth(width, false)
+	leftCode, rightCode := sideCodeWidths(width, leftHalf)
 	leftLang := LanguageForPath(leftPath)
 	rightLang := LanguageForPath(rightPath)
 	oldLine, _ := StartingLineNumbers(leftDisp, leftStart)
@@ -34,11 +35,11 @@ func FormatDisplayCross(
 		leftQ, leftMatch := sideQuery(query, currentMatch, queryOnLeft)
 		rightQ, rightMatch := sideQuery(query, currentMatch, !queryOnLeft)
 		left, nextOld := paintSplitHalf(
-			leftDisp, leftIdx, oldLine, codeW, leftLang, leftStatus, leftCursor, true,
+			leftDisp, leftIdx, oldLine, leftCode, leftLang, leftStatus, leftCursor, true,
 			leftQ, leftMatch, colOffset,
 		)
 		right, nextNew := paintSplitHalf(
-			rightDisp, rightIdx, newLine, codeW, rightLang, rightStatus, rightCursor, false,
+			rightDisp, rightIdx, newLine, rightCode, rightLang, rightStatus, rightCursor, false,
 			rightQ, rightMatch, colOffset,
 		)
 		out.WriteString(left)

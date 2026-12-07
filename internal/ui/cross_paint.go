@@ -15,13 +15,13 @@ func (model Model) paintCrossWindow(width, innerH int) string {
 			curDisp, peerDisp, width, innerH, model.diffScroll, peer.scroll,
 			curPath, peer.path, curStatus, peer.status,
 			curStart, curEnd, peerStart, peerEnd,
-			true, model.diffFind, match, model.diffColOffset,
+			true, model.diffFind, match, model.diffColOffset, model.diffLeftHalf,
 		)
 	}
 	return diff.FormatDisplayCross(
 		peerDisp, curDisp, width, innerH, peer.scroll, model.diffScroll,
 		peer.path, curPath, peer.status, curStatus,
 		peerStart, peerEnd, curStart, curEnd,
-		false, model.diffFind, match, model.diffColOffset,
+		false, model.diffFind, match, model.diffColOffset, model.diffLeftHalf,
 	)
 }

@@ -1,8 +1,15 @@
 package ui
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	tea "github.com/charmbracelet/bubbletea"
 
-const wheelScrollRows = 3
+	"github.com/elmosgot/stack-viewer/internal/diff"
+)
+
+const (
+	wheelScrollRows   = 3
+	diffLineNrHitCols = 5 // cursor + 4-wide line number on the right half
+)
 
 func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	leftW, _ := model.paneWidths()
@@ -11,6 +18,10 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	case tea.MouseActionRelease:
 		if model.draggingSplit {
 			model.draggingSplit = false
+			return model, nil
+		}
+		if model.draggingDiffSplit {
+			model.draggingDiffSplit = false
 			return model, nil
 		}
 		if model.draggingSourcesSplit {
@@ -22,6 +33,9 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		if model.draggingSplit {
 			return model.setLeftWidth(msg.X), nil
 		}
+		if model.draggingDiffSplit {
+			return model.setDiffLeftHalfFromX(msg.X, msg.Ctrl), nil
+		}
 		if model.draggingSourcesSplit {
 			return model.setSourcesHeight(msg.Y - 1), nil
 		}
@@ -31,6 +45,10 @@ func (model Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			if absInt(msg.X-leftW) <= splitDragSlop {
 				model.draggingSplit = true
 				return model.setLeftWidth(msg.X), nil
+			}
+			if model.canDragDiffSplit() && model.inDiffLineNrHit(msg.X) {
+				model.draggingDiffSplit = true
+				return model.setDiffLeftHalfFromX(msg.X, msg.Ctrl), nil
 			}
 			if msg.X < leftW && absInt(msg.Y-model.sourcesFilesDividerY()) <= splitDragSlop {
 				model.draggingSourcesSplit = true
@@ -99,4 +117,32 @@ func absInt(n int) int {
 		return -n
 	}
 	return n
+}
+
+func (model Model) canDragDiffSplit() bool {
+	return !model.singleColumnDiff()
+}
+
+func (model Model) diffHalfDividerX() int {
+	leftW, rightW := model.paneWidths()
+	innerW := paneInnerWidth(rightW)
+	leftTotal, _ := diff.SideHalfTotals(innerW, model.diffLeftHalf)
+	return leftW + 2 + leftTotal
+}
+
+func (model Model) inDiffLineNrHit(x int) bool {
+	start := model.diffHalfDividerX()
+	return x >= start && x < start+diffLineNrHitCols
+}
+
+func (model Model) setDiffLeftHalfFromX(x int, ctrl bool) Model {
+	leftW, rightW := model.paneWidths()
+	innerW := paneInnerWidth(rightW)
+	leftHalf := x - leftW - 2
+	if ctrl && absInt(leftHalf-innerW/2) <= diffSplitSnap {
+		model.diffLeftHalf = 0
+		return model
+	}
+	model.diffLeftHalf = diff.ClampLeftHalf(innerW, leftHalf)
+	return model
 }

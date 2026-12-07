@@ -8,6 +8,7 @@ const (
 	splitDragSlop   = 1
 	minSourcesHeight = 4
 	minFilesHeight   = 4
+	diffSplitSnap    = 3
 )
 
 func (model Model) bodyHeight() int {

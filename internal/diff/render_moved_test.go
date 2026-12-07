@@ -21,7 +21,7 @@ func TestFormatDisplayMovedGutters(t *testing.T) {
 			MovedLeft: true, MovedRight: true,
 		},
 	}}
-	out := FormatDisplay(display, 80, 1, 1, "main.go", source.StatusModify, 0, -1, -1, "", -1, 0)
+	out := FormatDisplay(display, 80, 1, 1, "main.go", source.StatusModify, 0, -1, -1, "", -1, 0, 0)
 	leftMark := movedGutterStyle.Render(" « ")
 	rightMark := movedGutterStyle.Render(" » ")
 	if !strings.Contains(out, leftMark) {

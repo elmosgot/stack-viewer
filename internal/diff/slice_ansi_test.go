@@ -30,8 +30,8 @@ func TestFormatDisplayColOffsetShowsLaterChars(t *testing.T) {
 			Right: []Segment{{Kind: KindUnchanged, Text: long}},
 		},
 	}}
-	clipped := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 0))
-	scrolled := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 20))
+	clipped := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 0, 0))
+	scrolled := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 20, 0))
 	if strings.Contains(clipped, "TAIL") {
 		t.Fatalf("expected clip without offset: %q", clipped)
 	}

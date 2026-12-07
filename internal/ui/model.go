@@ -79,8 +79,10 @@ type Model struct {
 	commitPicker     *commitPicker
 	leftWidth            int  // preferred left column width; 0 = auto
 	sourcesHeight        int  // preferred Sources pane height; 0 = auto half
+	diffLeftHalf         int  // preferred Diff left half width; 0 = equal
 	draggingSplit        bool // mouse drag on left/right divider
 	draggingSourcesSplit bool // mouse drag on Sources/Files divider
+	draggingDiffSplit    bool // mouse drag on Diff old/new divider
 	legendActive         bool
 }
 

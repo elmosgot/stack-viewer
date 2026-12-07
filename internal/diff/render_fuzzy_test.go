@@ -17,7 +17,7 @@ func TestFormatDisplayFuzzyGutter(t *testing.T) {
 			FuzzyLeft: true, FuzzyRight: true,
 		},
 	}}
-	out := FormatDisplay(display, 80, 1, 1, "a.php", source.StatusModify, 0, -1, -1, "", -1, 0)
+	out := FormatDisplay(display, 80, 1, 1, "a.php", source.StatusModify, 0, -1, -1, "", -1, 0, 0)
 	plain := stripANSI(out)
 	if !strings.Contains(plain, "~") {
 		t.Fatalf("expected fuzzy gutter: %q", plain)

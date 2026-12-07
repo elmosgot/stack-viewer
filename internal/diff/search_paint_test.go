@@ -53,7 +53,7 @@ func TestFormatDisplayAppliesSearchQuery(t *testing.T) {
 			Right: []Segment{{Kind: KindUnchanged, Text: "findme here"}},
 		},
 	}}
-	out := FormatDisplay(display, 80, 1, 1, "", source.StatusModify, 0, -1, -1, "FINDME", -1, 0)
+	out := FormatDisplay(display, 80, 1, 1, "", source.StatusModify, 0, -1, -1, "FINDME", -1, 0, 0)
 	if !strings.Contains(out, searchHitStyle.Render("findme")) {
 		t.Fatalf("FormatDisplay missing hit: %q", out)
 	}
@@ -77,7 +77,7 @@ func TestFormatDisplayBrightensCurrentMatch(t *testing.T) {
 			},
 		},
 	}
-	out := FormatDisplay(display, 100, 1, 1, "", source.StatusModify, 0, -1, -1, "hit", 1, 0)
+	out := FormatDisplay(display, 100, 1, 1, "", source.StatusModify, 0, -1, -1, "hit", 1, 0, 0)
 	if !strings.Contains(out, searchHitStyle.Render("hit")) {
 		t.Fatalf("missing muted hit: %q", out)
 	}

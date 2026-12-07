@@ -1,10 +1,14 @@
 package diff
 
-import "github.com/elmosgot/stack-viewer/internal/source"
+import (
+	"github.com/charmbracelet/lipgloss"
+
+	"github.com/elmosgot/stack-viewer/internal/source"
+)
 
 func paintDisplayRow(
 	row Row,
-	oldLine, newLine, codeW int,
+	oldLine, newLine, leftCodeW, rightCodeW int,
 	language string,
 	status source.Status,
 	cursor bool,
@@ -15,15 +19,15 @@ func paintDisplayRow(
 	nums := advanceLineNumbers(row, oldLine, newLine)
 	switch status {
 	case source.StatusAdd, source.StatusUntracked:
-		line := paintRightHalf(row, nums.newNum, codeW, language, status, cursor, query, current, colOffset)
+		line := paintRightHalf(row, nums.newNum, rightCodeW, language, status, cursor, query, current, colOffset)
 		return line, nums.nextOld, nums.nextNew
 	case source.StatusDelete:
-		line := paintLeftHalf(row, nums.oldNum, codeW, language, status, cursor, query, current, colOffset)
+		line := paintLeftHalf(row, nums.oldNum, leftCodeW, language, status, cursor, query, current, colOffset)
 		return line, nums.nextOld, nums.nextNew
 	}
-	line := paintLeftHalf(row, nums.oldNum, codeW, language, status, cursor, query, current, colOffset) +
-		paintRightHalf(row, nums.newNum, codeW, language, status, cursor, query, current, colOffset)
-	return line, nums.nextOld, nums.nextNew
+	left := paintLeftHalf(row, nums.oldNum, leftCodeW, language, status, cursor, query, current, colOffset)
+	right := paintRightHalf(row, nums.newNum, rightCodeW, language, status, cursor, query, current, colOffset)
+	return left + right, nums.nextOld, nums.nextNew
 }
 
 func paintLeftHalf(
@@ -82,11 +86,16 @@ func formatHalf(
 	mode paintMode,
 	colOffset int,
 ) string {
-	cursorMark := " "
+	cursorText := " "
 	if cursor {
-		cursorMark = ">"
+		cursorText = ">"
 	}
-	numPart := lineNumStyleForMode(mode).Render(padLeft(num, 4))
+	numStyle := lineNumStyleForMode(mode)
+	cursorMark := lipgloss.NewStyle().
+		Foreground(numStyle.GetForeground()).
+		Background(lineNumBg).
+		Render(cursorText)
+	numPart := numStyle.Render(padLeft(num, 4))
 	gutter := styleGutter(mark, changeKind)
 	return cursorMark + numPart + gutter + padTrunc(sliceANSI(code, colOffset, codeW), codeW)
 }

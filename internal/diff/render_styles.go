@@ -19,12 +19,18 @@ var (
 	addedGutterStyle = lipgloss.NewStyle().
 				Foreground(lipgloss.Color("#d7ffd7")).
 				Background(lipgloss.Color("#005f00"))
-	plainGutterStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#6c6c6c"))
-	lineNumStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("#6c6c6c"))
+	plainGutterStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#6c6c6c"))
+	// ANSI 236 (#303030): slightly darker than 237; still visible without truecolor.
+	lineNumBg    = lipgloss.Color("236")
+	lineNumStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("250")).
+			Background(lineNumBg)
 	addedLineNumStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("#d7ffd7"))
+				Foreground(lipgloss.Color("#d7ffd7")).
+				Background(lineNumBg)
 	removedLineNumStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("#ffd7d7"))
+				Foreground(lipgloss.Color("#ffd7d7")).
+				Background(lineNumBg)
 	collapseStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#8a8a8a")).Italic(true)
 	searchHitStyle = lipgloss.NewStyle().
 			Foreground(lipgloss.Color("#d7d7af")).

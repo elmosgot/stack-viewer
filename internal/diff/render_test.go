@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/lipgloss"
+
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
@@ -72,7 +74,7 @@ func TestFormatDisplaySingleColumnForAddedFile(t *testing.T) {
 			RightLine: 1,
 		},
 	}}
-	out := FormatDisplay(display, 40, 1, 1, "", source.StatusAdd, 0, -1, -1, "", -1, 0)
+	out := FormatDisplay(display, 40, 1, 1, "", source.StatusAdd, 0, -1, -1, "", -1, 0, 0)
 	if strings.Contains(out, "−") {
 		t.Fatalf("added file should omit left gutter: %q", out)
 	}
@@ -88,9 +90,65 @@ func TestFormatDisplaySingleColumnForAddedFile(t *testing.T) {
 	if !strings.Contains(plain, long[:singleW]) {
 		t.Fatalf("expected wide code kept, plain=%q singleW=%d", plain, singleW)
 	}
-	modifyPlain := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 0))
+	modifyPlain := stripANSI(FormatDisplay(display, 40, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 0, 0))
 	if len(plain) >= len(modifyPlain) {
 		t.Fatalf("single column line should be shorter than two halves: single=%d dual=%d", len(plain), len(modifyPlain))
+	}
+}
+
+func TestLineNumStylesHaveBackground(t *testing.T) {
+	if lineNumStyle.GetBackground() != lineNumBg {
+		t.Fatalf("lineNum bg=%v want %v", lineNumStyle.GetBackground(), lineNumBg)
+	}
+	if lineNumStyle.GetForeground() != lipgloss.Color("250") {
+		t.Fatalf("lineNum fg=%v want 250", lineNumStyle.GetForeground())
+	}
+	if addedLineNumStyle.GetBackground() != lineNumBg {
+		t.Fatal("added lineNum bg")
+	}
+	if removedLineNumStyle.GetBackground() != lineNumBg {
+		t.Fatal("removed lineNum bg")
+	}
+}
+
+func TestSideCodeWidthsEqualAndUnequal(t *testing.T) {
+	left, right := SideCodeWidths(80, 0)
+	if left != right {
+		t.Fatalf("equal halves: left=%d right=%d", left, right)
+	}
+	left, right = SideCodeWidths(80, 50)
+	if left == right {
+		t.Fatalf("unequal should differ: left=%d right=%d", left, right)
+	}
+	leftTotal, rightTotal := SideHalfTotals(80, 50)
+	if leftTotal+rightTotal < 80 {
+		t.Fatalf("totals=%d+%d", leftTotal, rightTotal)
+	}
+	if leftTotal != 50 {
+		t.Fatalf("leftTotal=%d want 50", leftTotal)
+	}
+}
+
+func TestFormatDisplayUnequalHalfWidths(t *testing.T) {
+	display := []DisplayRow{{
+		Kind: displayKindRow,
+		Row: Row{
+			Left:      []Segment{{Kind: KindUnchanged, Text: "old"}},
+			Right:     []Segment{{Kind: KindUnchanged, Text: "new"}},
+			LeftLine:  1,
+			RightLine: 1,
+		},
+	}}
+	equal := stripANSI(FormatDisplay(display, 80, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 0, 0))
+	wideLeft := stripANSI(FormatDisplay(display, 80, 1, 1, "", source.StatusModify, 0, -1, -1, "", -1, 0, 55))
+	if len(equal) == 0 || len(wideLeft) == 0 {
+		t.Fatal("empty paint")
+	}
+	// Unequal split still paints both sides; left half total differs from equal.
+	eqLeft, _ := SideHalfTotals(80, 0)
+	wideL, _ := SideHalfTotals(80, 55)
+	if eqLeft == wideL {
+		t.Fatalf("expected different left totals: %d vs %d", eqLeft, wideL)
 	}
 }
 
@@ -103,7 +161,7 @@ func TestFormatDisplaySingleColumnForDeletedFile(t *testing.T) {
 			LeftLine: 1,
 		},
 	}}
-	out := FormatDisplay(display, 40, 1, 1, "", source.StatusDelete, 0, -1, -1, "", -1, 0)
+	out := FormatDisplay(display, 40, 1, 1, "", source.StatusDelete, 0, -1, -1, "", -1, 0, 0)
 	if strings.Contains(out, "+") {
 		t.Fatalf("deleted file should omit right gutter: %q", out)
 	}

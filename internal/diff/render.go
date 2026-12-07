@@ -10,10 +10,15 @@ import (
 	"github.com/elmosgot/stack-viewer/internal/source"
 )
 
+const (
+	halfChrome = 7
+	minCodeW   = 4
+)
+
 // FormatRows paints Zooid-style side-by-side rows for the terminal.
 func FormatRows(rows []Row, width int, filePath string, status source.Status) string {
 	display := CollapseUnchanged(rows)
-	return FormatDisplay(display, width, 1, 1, filePath, status, 0, -1, -1, "", -1, 0)
+	return FormatDisplay(display, width, 1, 1, filePath, status, 0, -1, -1, "", -1, 0, 0)
 }
 
 // FormatDisplay paints already-collapsed display rows from the given line counters.
@@ -21,6 +26,7 @@ func FormatRows(rows []Row, width int, filePath string, status source.Status) st
 // cursorStart/cursorEnd mark the current change-block [start, end); use -1 for none.
 // currentMatch is the absolute display index of the active find hit; use -1 for none.
 // colOffset skips that many display columns of code before fitting into codeW.
+// leftHalf is preferred left half total width (0 = equal halves); ignored for single-column.
 func FormatDisplay(
 	display []DisplayRow,
 	width, oldLine, newLine int,
@@ -28,11 +34,16 @@ func FormatDisplay(
 	status source.Status,
 	windowStart, cursorStart, cursorEnd int,
 	query string,
-	currentMatch, colOffset int,
-) string {
-	codeW := displayCodeWidth(width, singleColumn(status))
+	currentMatch, colOffset, leftHalf int,) string {
 	language := LanguageForPath(filePath)
 	oldLine, newLine = clampStartLines(oldLine, newLine)
+	var leftCode, rightCode int
+	if singleColumn(status) {
+		codeW := displayCodeWidth(width, true)
+		leftCode, rightCode = codeW, codeW
+	} else {
+		leftCode, rightCode = sideCodeWidths(width, leftHalf)
+	}
 	var out strings.Builder
 	for offset, item := range display {
 		absIndex := windowStart + offset
@@ -42,7 +53,8 @@ func FormatDisplay(
 			oldLine, newLine = writeCollapseRow(&out, item.HiddenCount, width, oldLine, newLine)
 		} else {
 			line, nextOld, nextNew := paintDisplayRow(
-				item.Row, oldLine, newLine, codeW, language, status, cursor, query, current, colOffset,
+				item.Row, oldLine, newLine, leftCode, rightCode, language, status,
+				cursor, query, current, colOffset,
 			)
 			out.WriteString(line)
 			out.WriteByte('\n')
@@ -57,6 +69,36 @@ func DisplayCodeWidth(width int, single bool) int {
 	return displayCodeWidth(width, single)
 }
 
+// SideCodeWidths returns left/right code column widths for a side-by-side pane.
+// leftHalf is preferred left half total width; 0 means equal halves.
+func SideCodeWidths(width, leftHalf int) (leftCode, rightCode int) {
+	return sideCodeWidths(width, leftHalf)
+}
+
+// SideHalfTotals returns left/right half total widths including line chrome.
+func SideHalfTotals(width, leftHalf int) (leftTotal, rightTotal int) {
+	leftCode, rightCode := sideCodeWidths(width, leftHalf)
+	return leftCode + halfChrome, rightCode + halfChrome
+}
+
+// ClampLeftHalf clamps a preferred left half total width for paneW.
+func ClampLeftHalf(paneW, leftHalf int) int {
+	if paneW < 20 {
+		paneW = 20
+	}
+	minHalf := halfChrome + minCodeW
+	if paneW < minHalf*2 {
+		return 0
+	}
+	if leftHalf < minHalf {
+		return minHalf
+	}
+	if leftHalf > paneW-minHalf {
+		return paneW - minHalf
+	}
+	return leftHalf
+}
+
 func displayCodeWidth(width int, single bool) int {
 	if width < 20 {
 		width = 20
@@ -65,12 +107,35 @@ func displayCodeWidth(width int, single bool) int {
 	if single {
 		codeW = width - 8
 	} else {
-		codeW = width/2 - 7
+		codeW = width/2 - halfChrome
 	}
-	if codeW < 4 {
-		return 4
+	if codeW < minCodeW {
+		return minCodeW
 	}
 	return codeW
+}
+
+func sideCodeWidths(width, leftHalf int) (leftCode, rightCode int) {
+	if width < 20 {
+		width = 20
+	}
+	if leftHalf <= 0 {
+		c := width/2 - halfChrome
+		if c < minCodeW {
+			c = minCodeW
+		}
+		return c, c
+	}
+	leftHalf = ClampLeftHalf(width, leftHalf)
+	leftCode = leftHalf - halfChrome
+	rightCode = width - leftHalf - halfChrome
+	if leftCode < minCodeW {
+		leftCode = minCodeW
+	}
+	if rightCode < minCodeW {
+		rightCode = minCodeW
+	}
+	return leftCode, rightCode
 }
 
 func padTrunc(text string, width int) string {

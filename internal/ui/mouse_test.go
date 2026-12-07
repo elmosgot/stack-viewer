@@ -106,6 +106,85 @@ func TestMouseColumnDragWinsAtCorner(t *testing.T) {
 	}
 }
 
+func TestMouseDragResizesDiffHalf(t *testing.T) {
+	model := Model{
+		width: 100, height: 24, focus: focusDiff,
+		files: []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
+		fileIdx: 0,
+	}
+	divX := model.diffHalfDividerX()
+	got, _ := model.onMouse(tea.MouseMsg{
+		X: divX, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+	m := got.(Model)
+	if !m.draggingDiffSplit {
+		t.Fatal("expected diff half drag start")
+	}
+	got, _ = m.onMouse(tea.MouseMsg{
+		X: divX + 10, Action: tea.MouseActionMotion, Button: tea.MouseButtonLeft,
+	})
+	m = got.(Model)
+	if m.diffLeftHalf == 0 {
+		t.Fatal("expected non-zero diffLeftHalf after drag")
+	}
+	got, _ = m.onMouse(tea.MouseMsg{
+		X: divX + 10, Action: tea.MouseActionRelease, Button: tea.MouseButtonLeft,
+	})
+	m = got.(Model)
+	if m.draggingDiffSplit {
+		t.Fatal("expected drag end")
+	}
+}
+
+func TestMouseDiffSplitHitUsesLineNrStrip(t *testing.T) {
+	model := Model{
+		width: 100, height: 24, focus: focusDiff,
+		files: []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
+		fileIdx: 0,
+	}
+	divX := model.diffHalfDividerX()
+	got, _ := model.onMouse(tea.MouseMsg{
+		X: divX + 4, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+	m := got.(Model)
+	if !m.draggingDiffSplit {
+		t.Fatal("press inside 5-col line-nr strip should start drag")
+	}
+	got, _ = model.onMouse(tea.MouseMsg{
+		X: divX + diffLineNrHitCols, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+	m = got.(Model)
+	if m.draggingDiffSplit {
+		t.Fatal("press past line-nr strip should not start drag")
+	}
+}
+
+func TestMouseCtrlDragSnapsDiffHalfToCenter(t *testing.T) {
+	model := Model{
+		width: 100, height: 24, focus: focusDiff,
+		files: []source.FileInfo{{Path: "a.go", Status: source.StatusModify}},
+		fileIdx: 0, diffLeftHalf: 55,
+	}
+	divX := model.diffHalfDividerX()
+	got, _ := model.onMouse(tea.MouseMsg{
+		X: divX, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+	m := got.(Model)
+	if !m.draggingDiffSplit {
+		t.Fatal("expected diff half drag start")
+	}
+	leftW, rightW := m.paneWidths()
+	innerW := paneInnerWidth(rightW)
+	centerX := leftW + 2 + innerW/2
+	got, _ = m.onMouse(tea.MouseMsg{
+		X: centerX, Action: tea.MouseActionMotion, Button: tea.MouseButtonLeft, Ctrl: true,
+	})
+	m = got.(Model)
+	if m.diffLeftHalf != 0 {
+		t.Fatalf("ctrl snap near center: diffLeftHalf=%d want 0", m.diffLeftHalf)
+	}
+}
+
 func TestMouseWheelOnLeftIgnoredWhenDiffFocused(t *testing.T) {
 	model := sideScrollFixture(80)
 	model.width, model.height = 100, 24

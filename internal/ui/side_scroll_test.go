@@ -49,8 +49,9 @@ func TestRealignAndNavResetOffset(t *testing.T) {
 	model.focus = focusDiff
 	model.rightOffset = 5
 	model.diffColOffset = 8
+	model.diffLeftHalf = 40
 	got, _ := model.onRealignKey()
-	if got.(Model).rightOffset != 0 || got.(Model).diffColOffset != 0 {
+	if got.(Model).rightOffset != 0 || got.(Model).diffColOffset != 0 || got.(Model).diffLeftHalf != 0 {
 		t.Fatal("realign")
 	}
 	model = changeBlockFixture()

@@ -41,7 +41,11 @@ func (model Model) maxDiffColOffset() int {
 	display := model.diffDisplay()
 	if model.crossPeer != nil {
 		peer := model.rowsDisplay(model.crossPeer.rows)
-		codeW := diff.DisplayCodeWidth(innerW, false)
+		leftCode, rightCode := diff.SideCodeWidths(innerW, model.diffLeftHalf)
+		codeW := leftCode
+		if rightCode < codeW {
+			codeW = rightCode
+		}
 		leftMax := diff.MaxCodeColOffset(display, codeW)
 		rightMax := diff.MaxCodeColOffset(peer, codeW)
 		if rightMax > leftMax {
@@ -51,7 +55,14 @@ func (model Model) maxDiffColOffset() int {
 	}
 	_, status := model.selectedFileMeta()
 	single := model.unified || source.IsNewFile(status) || status == source.StatusDelete
-	codeW := diff.DisplayCodeWidth(innerW, single)
+	if single {
+		return diff.MaxCodeColOffset(display, diff.DisplayCodeWidth(innerW, true))
+	}
+	leftCode, rightCode := diff.SideCodeWidths(innerW, model.diffLeftHalf)
+	codeW := leftCode
+	if rightCode < codeW {
+		codeW = rightCode
+	}
 	return diff.MaxCodeColOffset(display, codeW)
 }
 
@@ -108,10 +119,13 @@ func (model Model) scrollLeftOnly(delta int) Model {
 
 func (model Model) realignSides() Model {
 	if model.crossPeer != nil {
-		return model.alignCrossPeer()
+		model = model.alignCrossPeer()
+		model.diffLeftHalf = 0
+		return model
 	}
 	model.rightOffset = 0
 	model.diffColOffset = 0
+	model.diffLeftHalf = 0
 	return model
 }
 
