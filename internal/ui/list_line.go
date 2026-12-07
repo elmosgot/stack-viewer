@@ -31,13 +31,13 @@ func fileListLine(state rowState, statusMark, name string, statusColor lipgloss.
 	bg := rowBackground(state)
 	prefix := styleBadge(" ", badgeMuted, bg)
 	mark := styleBadge(statusMark, statusColor, bg)
-	gap := styleBadge("  ", badgeMuted, bg)
-	nameBudget := width - 1 - lipgloss.Width(statusMark) - 2
+	gap := styleBadge(" ", badgeMuted, bg)
+	nameBudget := width - 1 - lipgloss.Width(statusMark) - 1
 	if nameBudget < 1 {
 		nameBudget = 1
 	}
 	text := truncate(name, nameBudget)
-	pad := width - 1 - lipgloss.Width(statusMark) - 2 - lipgloss.Width(text)
+	pad := width - 1 - lipgloss.Width(statusMark) - 1 - lipgloss.Width(text)
 	if pad < 0 {
 		pad = 0
 	}

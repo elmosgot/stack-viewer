@@ -86,7 +86,7 @@ func (model Model) renderFiles(width, height int) string {
 }
 
 func (model Model) renderFileListRow(row fileListRow, absIdx, innerW int) string {
-	indent := strings.Repeat("  ", row.depth)
+	indent := strings.Repeat(" ", row.depth)
 	budget := innerW - len(indent)
 	if budget < 4 {
 		budget = 4

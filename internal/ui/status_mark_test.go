@@ -54,3 +54,16 @@ func TestFileListLineKeepsStatusColorWhenFocused(t *testing.T) {
 		}
 	}
 }
+
+func TestFileListLineSingleSpaceAfterMark(t *testing.T) {
+	bg := rowBackground(rowNormal)
+	line := fileListLine(rowNormal, "M", "path.go", badgeYellow, 40)
+	single := styleBadge("M", badgeYellow, bg) + styleBadge(" ", badgeMuted, bg) + "path.go"
+	double := styleBadge("M", badgeYellow, bg) + styleBadge("  ", badgeMuted, bg) + "path.go"
+	if !strings.Contains(line, single) {
+		t.Fatalf("want single space after mark in %q", line)
+	}
+	if strings.Contains(line, double) {
+		t.Fatalf("unexpected double space after mark in %q", line)
+	}
+}
